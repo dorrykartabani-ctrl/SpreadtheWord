@@ -1,518 +1,997 @@
+editor
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Quote Studio — GSTW</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-<style>
-body{font-family:Manrope,sans-serif;background:#fbf9f4;color:#31332e;padding-top:max(0px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
-.font-headline{font-family:'Plus Jakarta Sans',sans-serif}
-.material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1}
-.locked-zone{position:relative}
-.locked-zone .lock-cover{display:flex!important}
-.lock-cover{display:none;position:absolute;inset:0;z-index:10;background:rgba(251,249,244,.85);backdrop-filter:blur(3px);border-radius:16px;align-items:center;justify-content:center;text-align:center;padding:16px}
-.plat-btn{border:2px solid #efeee7;background:#fff;border-radius:12px;padding:8px 6px;font-size:11px;font-weight:800;color:#5e6059;flex:1;min-width:78px;transition:all .15s}
-.plat-btn.active{border-color:#3d6285;background:#3d6285;color:#fff}
-input[type=range]{accent-color:#3d6285}
-#quoteCanvas{width:100%;height:auto;display:block;background:#111}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Customize & Share — GSTW</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Caveat:wght@600;700&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/x-icon" href="/images/favicon/favicon.ico">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#fbf9f4', 'surface-card': '#ffffff', 'surface-low': '#f5f4ed',
+            'surface-c': '#efeee7', 'surface-high': '#e9e8e1',
+            'on-surface': '#31332e', 'on-surface-variant': '#5e6059',
+            'primary': '#3d6285', 'on-primary': '#f7f9ff',
+            'primary-container': '#b0d5fe',
+            'outline': '#7a7b75', 'outline-light': '#b2b2ab'
+          },
+          fontFamily: {
+            'headline': ['Plus Jakarta Sans', 'sans-serif'],
+            'body': ['Manrope', 'sans-serif'],
+            'serif': ['Lora', 'serif'],
+            'hand': ['Caveat', 'cursive'],
+            'classic': ['Cinzel', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Manrope', sans-serif; background: #fbf9f4; color: #31332e; -webkit-tap-highlight-color: transparent; }
+    .signature-gradient { background: linear-gradient(135deg, #3d6285, #6b9bc3); }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .filled { font-variation-settings: 'FILL' 1; }
+    
+    /* Interactive Pills */
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #f5f4ed; color: #5e6059; border: 1px solid #e9e8e1; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+    .pill:hover { border-color: #3d6285; }
+    .pill.active { background: #3d6285; color: #ffffff; border-color: #3d6285; }
+
+    /* Canvas Container */
+    .canvas-container {
+      position: relative;
+      touch-action: none;
+      user-select: none;
+      box-shadow: 0 16px 36px -10px rgba(0,0,0,0.22);
+      border-radius: 18px;
+      overflow: hidden;
+      background: #0e0e0c;
+    }
+    #previewCanvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 40vh; /* Keeps controls visible on mobile */
+      object-fit: contain;
+      transition: aspect-ratio 0.25s ease;
+    }
+    @media (min-width: 1024px) {
+      #previewCanvas { max-height: 65vh; }
+    }
+
+    /* Tabs */
+    .tab-btn { padding: 10px 14px; font-size: 12px; font-weight: 700; color: #5e6059; border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .tab-btn.active { color: #3d6285; border-color: #3d6285; }
+
+    /* Sliders */
+    input[type=range] { -webkit-appearance: none; height: 5px; border-radius: 3px; background: #e3e3db; outline: none; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #3d6285; cursor: pointer; }
+
+    /* Color Swatch */
+    .color-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.15s; }
+    .color-swatch:hover { transform: scale(1.15); }
+
+    /* Modals */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(14,14,12,0.65); backdrop-filter: blur(8px); z-index: 100; display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    @media (min-width: 768px) { .modal-overlay { align-items: center; } }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-sheet { background: #ffffff; width: 100%; max-width: 520px; border-radius: 24px 24px 0 0; max-height: 90vh; overflow-y: auto; transform: translateY(100%); transition: transform 0.25s cubic-bezier(0.16,1,0.3,1); }
+    @media (min-width: 768px) { .modal-sheet { border-radius: 20px; transform: scale(0.96); } .modal-overlay.open .modal-sheet { transform: scale(1); } }
+    .modal-overlay.open .modal-sheet { transform: translateY(0); }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between">
-<div>
-<header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-[#efeee7]">
-<div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
-<a href="index.html" class="w-9 h-9 rounded-xl bg-[#f5f4ed] flex items-center justify-center text-[#5e6059] hover:bg-[#eae8df] transition"><span class="material-symbols-outlined">arrow_back</span></a>
-<div class="flex-1 min-w-0"><h1 class="font-headline font-extrabold text-[17px] sm:text-[18px] leading-tight truncate">Quote Studio</h1><p id="quoteRefLabel" class="text-[12px] text-[#5e6059] truncate">Loading verse…</p></div>
-<div id="tierBadge" class="text-[11px] font-extrabold px-3 py-1.5 rounded-full bg-[#f5f4ed] tracking-wider uppercase">FREE</div>
-<a id="upgradeBtn" href="subscription.html" class="hidden text-[12px] font-extrabold px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#3d6285] to-[#6b9bc3] text-white shadow-sm">Upgrade</a>
-</div>
-<div id="upgradeBanner" class="hidden mx-4 mb-3 bg-slate-900 text-white rounded-xl px-4 py-3 text-[13px] flex items-center justify-between gap-3">
-<span>You’re on a <b>Free plan</b>. Custom backgrounds, fonts & personalization unlock with subscription.</span>
-<a href="subscription.html" class="underline font-bold whitespace-nowrap text-[#b0d5fe]">View plans</a>
-</div>
-</header>
+<body class="min-h-screen flex flex-col">
 
-<main class="max-w-7xl mx-auto p-4 lg:p-6 grid lg:grid-cols-[1fr_380px] gap-6">
-<!-- LEFT: Preview -->
-<div>
-<div class="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-none" id="platformTabs">
-<button class="plat-btn active" data-p="facebook">Facebook</button>
-<button class="plat-btn" data-p="instagram">Instagram</button>
-<button class="plat-btn" data-p="tiktok">TikTok</button>
-<button class="plat-btn" data-p="shorts">Shorts</button>
-<button class="plat-btn" data-p="whatsapp">WhatsApp</button>
-<button class="plat-btn" data-p="x">X</button>
-</div>
-<div id="mockupWrap" class="max-w-[520px] mx-auto">
-<div class="animate-pulse bg-white border border-[#efeee7] rounded-2xl h-[480px] flex flex-col items-center justify-center text-[#7a7b75] gap-2">
-<span class="material-symbols-outlined text-[32px] text-gray-300">image</span>
-<span class="text-[13px]">Preparing preview…</span>
-</div>
-</div>
-<p class="text-center text-[11px] text-[#7a7b75] mt-2">Live preview — matches native social layout. Caption copies automatically on share.</p>
-<div class="max-w-[520px] mx-auto mt-3 bg-white rounded-xl border border-[#efeee7] p-3 flex items-center justify-between text-[13px]">
-<div>Quote shares: <b id="shareCountLabel" class="text-slate-900">—</b></div><div id="shareStatus" class="text-[#5e6059] font-medium">Ready</div>
-</div>
-</div>
+  <!-- TOP APP BAR -->
+  <header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-md border-b border-surface-c px-4 lg:px-8 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <a href="index.html" class="w-8 h-8 rounded-lg bg-surface-low hover:bg-surface-c flex items-center justify-center text-on-surface">
+        <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+      </a>
+      <div>
+        <h1 class="font-headline font-bold text-sm leading-tight">Word Studio</h1>
+        <p class="text-[10px] font-semibold text-on-surface-variant">Tap & drag to position quote</p>
+      </div>
+    </div>
+    <button onclick="openPlatformModal()" class="px-4 py-2 rounded-xl signature-gradient text-white font-headline font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition-transform">
+      <span class="material-symbols-outlined text-[16px]">share</span> Share
+    </button>
+  </header>
 
-<!-- RIGHT: Controls -->
-<div class="space-y-4">
-<div class="bg-white rounded-2xl border border-[#efeee7] p-4">
-<h3 class="font-headline font-bold text-[14px] mb-1 text-slate-900">Caption & Context</h3>
-<p class="text-[11px] text-[#7a7b75] mb-3">Quote text is on the image — the caption delivers context and hashtags.</p>
-<label class="flex items-center gap-2 text-[13px] font-bold mb-2 cursor-pointer"><input type="checkbox" id="incContext" checked class="w-4 h-4 accent-[#3d6285]"> Include scripture context</label>
-<div id="contextPreview" class="text-[12px] text-[#5e6059] bg-[#f5f4ed] rounded-xl p-3 mb-3 leading-relaxed"></div>
-<div data-lock="visual" class="relative rounded-xl">
-<label class="text-[11px] font-extrabold uppercase tracking-wider text-[#7a7b75]">Personal note (subscribers)</label>
-<textarea id="customNote" rows="2" placeholder="Add your encouragement…" class="w-full mt-1 bg-[#f5f4ed] rounded-xl p-3 text-[13px] border-none outline-none focus:ring-1 focus:ring-[#3d6285]"></textarea>
-<div class="lock-cover"><div><span class="material-symbols-outlined text-[#3d6285] mb-1">lock</span><p class="text-[12px] font-bold text-slate-900">Subscribers only<br><a href="subscription.html" class="text-[#3d6285] underline">Upgrade to personalize</a></p></div></div>
-</div>
-<label class="text-[11px] font-extrabold uppercase tracking-wider text-[#7a7b75] mt-3 block">Hashtags (editable)</label>
-<input id="hashtagInput" class="w-full mt-1 bg-white border border-[#efeee7] rounded-xl p-3 text-[13px] font-semibold text-slate-800 focus:ring-1 focus:ring-[#3d6285] outline-none" value="#SpreadTheWord #GreatCommission">
-<p class="text-[11px] text-[#7a7b75] mt-1">Merged from this quote + defaults. gospreadtheword.app auto-appended.</p>
-</div>
-
-<div data-lock="visual" class="relative bg-white rounded-2xl border border-[#efeee7] p-4">
-<h3 class="font-headline font-bold text-[14px] mb-2 text-slate-900">Background</h3>
-<div id="bgGrid" class="grid grid-cols-3 gap-2 max-h-[220px] overflow-y-auto"></div>
-<div class="lock-cover"><div><span class="material-symbols-outlined text-[#3d6285] mb-1">lock</span><p class="text-[12px] font-bold text-slate-900">Backgrounds unlock with subscription<br><a href="subscription.html" class="text-[#3d6285] underline">Upgrade now</a></p></div></div>
-</div>
-
-<div data-lock="visual" class="relative bg-white rounded-2xl border border-[#efeee7] p-4">
-<h3 class="font-headline font-bold text-[14px] mb-2 text-slate-900">Text Style</h3>
-<div class="flex items-center gap-3">
-<span class="text-[12px] font-bold text-[#5e6059]">Size</span>
-<input id="fontSize" type="range" min="20" max="220" value="72" class="flex-1">
-<b id="fontSizeVal" class="text-[12px] w-[52px] text-right text-slate-900">72px</b>
-<button id="autoFitBtn" class="text-[11px] font-extrabold bg-[#f5f4ed] px-3 py-1.5 rounded-lg hover:bg-[#eae8df] text-[#3d6285]">Auto-fit</button>
-</div>
-<div class="flex gap-2 mt-3 items-center">
-<span class="text-[12px] font-bold text-[#5e6059] mr-1">Color:</span>
-<button class="w-8 h-8 rounded-full border-2 border-gray-300 shadow-sm" style="background:#ffffff" data-c="#ffffff" title="White"></button>
-<button class="w-8 h-8 rounded-full border border-gray-200 shadow-sm" style="background:#FFE9A8" data-c="#FFE9A8" title="Warm Gold"></button>
-<button class="w-8 h-8 rounded-full border border-gray-200 shadow-sm" style="background:#111111" data-c="#111111" title="Dark Slate"></button>
-<button class="w-8 h-8 rounded-full border border-gray-200 shadow-sm" style="background:#b0d5fe" data-c="#b0d5fe" title="Sky Blue"></button>
-</div>
-<div class="lock-cover"><div><span class="material-symbols-outlined text-[#3d6285] mb-1">lock</span><p class="text-[12px] font-bold text-slate-900">Typography styling unlocks with subscription<br><a href="subscription.html" class="text-[#3d6285] underline">Upgrade now</a></p></div></div>
-</div>
-
-<button id="shareBtn" onclick="handleShare()" class="w-full py-4 rounded-2xl font-headline font-extrabold text-white text-[15px] bg-gradient-to-r from-[#3d6285] to-[#6b9bc3] shadow-md hover:opacity-95 active:scale-[.98] transition">Share to Facebook</button>
-<p class="text-[11px] text-center text-[#7a7b75]">Caption is automatically copied to your clipboard on share.</p>
-</div>
-</main>
-</div>
-
-<div id="toast" class="hidden fixed top-5 right-5 z-[200] bg-slate-900 text-white text-[13px] font-bold px-5 py-3 rounded-full items-center gap-2 shadow-xl"><span id="toastMsg"></span></div>
-<canvas id="quoteCanvas" width="1080" height="1080" style="display:none"></canvas>
-
-<script>
-var supabaseClient = supabase.createClient('https://nhymadutuhpjgkiurify.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5oeW1hZHV0dWhwamdraXVyaWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5OTI5NzgsImV4cCI6MjA5NTU2ODk3OH0.kC5Ytuoi8Sy97ZTSZ8lEWeH1rngcbeHSxobOMIQahkM');
-var DEFAULT_TAGS=['#SpreadTheWord','#GreatCommission'], DOMAIN='gospreadtheword.app';
-var currentUser=null, profile=null, isPaid=false, isAdmin=false;
-var quoteData=null, quoteId=null, selectedPlatform=localStorage.getItem('gstw_default_platform')||'facebook';
-var mediaList=[], selectedBg=null, bgImg=null;
-var fontSize=72, isManualFont=false, fontColor='#ffffff', fontFamily='Plus Jakarta Sans';
-var includeContext=true;
-var lastShareTimes={};
-
-function toast(m){var t=document.getElementById('toast');document.getElementById('toastMsg').textContent=m;t.classList.remove('hidden');t.classList.add('flex');clearTimeout(window._tt);window._tt=setTimeout(function(){t.classList.add('hidden');t.classList.remove('flex')},3200)}
-function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-function getQid(){var q=new URLSearchParams(location.search);return q.get('id')||q.get('quote')||q.get('quote_id')}
-function qText(){return quoteData ? (quoteData.quote_text||quoteData.text||quoteData.verse_text||quoteData.content||quoteData.quote||'') : ''}
-function qRef(){return quoteData ? (quoteData.reference||quoteData.scripture_ref||quoteData.verse_reference||quoteData.verse||quoteData.citation||'') : ''}
-function qCtx(){return quoteData ? (quoteData.context||quoteData.context_text||quoteData.background||quoteData.description||'') : ''}
-function normTag(t){t=String(t||'').replace(/^#+/,'').trim().replace(/\s+/g,'');return t?'#'+t:''}
-function parseTags(raw){if(!raw)return[];if(Array.isArray(raw))return raw.map(normTag).filter(Boolean);return String(raw).split(/[,\n]+/).map(normTag).filter(Boolean)}
-
-async function init(){
-  try{
-    var s=await supabaseClient.auth.getSession();
-    if(!s.data.session){location.href='login.html';return}
-    currentUser=s.data.session.user;
-    quoteId=getQid();
+  <!-- MAIN TWO-COLUMN WORKSPACE -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-3 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
     
-    var p=await supabaseClient.from('profiles').select('*').eq('id',currentUser.id).single();
-    if(p.data) profile=p.data;
-    isAdmin=profile&&profile.role==='admin';
-    isPaid=isAdmin||checkPaid(profile);
-    applyTier();
+    <!-- LEFT: STICKY PREVIEW (STAYS FIXED IN SIGHT) -->
+    <div class="lg:col-span-7 sticky top-14 z-30 lg:top-20 bg-surface/95 lg:bg-transparent pb-2 lg:pb-0">
+      
+      <!-- 1. PLATFORM SELECTOR ABOVE THE CANVAS -->
+      <div class="w-full max-w-md mx-auto mb-2 flex items-center justify-between">
+        <span id="platformLabel" class="text-[10px] font-extrabold uppercase tracking-wider text-primary font-headline flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Instagram (4:5)
+        </span>
+        <button onclick="resetPosition()" class="text-[10px] font-bold text-outline hover:text-primary flex items-center gap-0.5">
+          <span class="material-symbols-outlined text-[13px]">restart_alt</span> Center Text
+        </button>
+      </div>
 
-    await document.fonts.ready;
-    await Promise.all([loadQuote(),loadMedia()]);
-    bindUI();
-    selectPlatform(selectedPlatform);
-  }catch(e){
-    console.error('Init error:', e);
-    toast('Error initializing studio');
-  }
-}
+      <div class="w-full max-w-md mx-auto overflow-x-auto pb-1.5 flex gap-1.5 no-scrollbar mb-2" id="platformRatioBar">
+        <button onclick="setPlatformRatio('instagram')" id="btn-rat-instagram" class="pill active">Instagram</button>
+        <button onclick="setPlatformRatio('tiktok')" id="btn-rat-tiktok" class="pill">TikTok</button>
+        <button onclick="setPlatformRatio('youtube')" id="btn-rat-youtube" class="pill">Shorts</button>
+        <button onclick="setPlatformRatio('facebook')" id="btn-rat-facebook" class="pill">Facebook</button>
+        <button onclick="setPlatformRatio('whatsapp')" id="btn-rat-whatsapp" class="pill">Square</button>
+        <button onclick="setPlatformRatio('twitter')" id="btn-rat-twitter" class="pill">X (16:9)</button>
+      </div>
 
-function checkPaid(pr){
-  if(!pr) return false;
-  if(pr.is_subscribed===true||pr.is_paid===true) return true;
-  var v=String(pr.tier||pr.subscription_tier||pr.plan||pr.subscription_status||pr.membership||'').toLowerCase().trim();
-  var paidTiers=['active','paid','premium','pro','warrior','subscriber','plus','tier1','tier_1','legacy','kingdom','champion','builder','founder'];
-  return paidTiers.indexOf(v)>=0;
-}
+      <!-- 2. CANVAS PREVIEW -->
+      <div class="w-full max-w-md mx-auto canvas-container">
+        <canvas id="previewCanvas" width="1080" height="1350"></canvas>
+      </div>
+    </div>
 
-function applyTier(){
-  var b=document.getElementById('tierBadge');
-  if(isAdmin){b.textContent='ADMIN';b.style.background='#3d6285';b.style.color='#fff';return}
-  if(isPaid){b.textContent='SUBSCRIBER';b.style.background='#16a34a';b.style.color='#fff';return}
-  b.textContent='FREE';
-  document.getElementById('upgradeBtn').classList.remove('hidden');
-  document.getElementById('upgradeBanner').classList.remove('hidden');
-  document.querySelectorAll('[data-lock="visual"]').forEach(function(z){
-    z.querySelectorAll('input,textarea,select,button').forEach(function(el){if(el.id!=='hashtagInput')el.disabled=true});
-    var c=z.querySelector('.lock-cover'); if(c) c.style.display='flex';
-  });
-}
+    <!-- RIGHT: SCROLLABLE TOOLBOX -->
+    <div class="lg:col-span-5 bg-surface-card border border-surface-c rounded-2xl shadow-sm overflow-hidden">
+      
+      <!-- TOOLBAR TABS -->
+      <div class="flex border-b border-surface-c bg-surface-low px-1">
+        <button onclick="switchTab('photo')" id="tab-btn-photo" class="tab-btn active flex-1 text-center">📸 Background</button>
+        <button onclick="switchTab('font')" id="tab-btn-font" class="tab-btn flex-1 text-center">✏️ Text & Font</button>
+        <button onclick="switchTab('caption')" id="tab-btn-caption" class="tab-btn flex-1 text-center">💬 Caption</button>
+      </div>
 
-async function loadQuote(){
-  try{
-    var qQuery=supabaseClient.from('quotes').select('*');
-    if(quoteId){
-      qQuery=qQuery.eq('id',quoteId);
-    }else{
-      qQuery=qQuery.order('scheduled_for',{ascending:false}).limit(1);
-    }
-    var r=await qQuery.single();
-    if(r.error||!r.data){
-      toast('Could not find active quote');
-      return;
-    }
-    quoteData=r.data;
-    quoteId=quoteData.id;
-    document.getElementById('quoteRefLabel').textContent=qRef()||'Scripture';
-    document.getElementById('shareCountLabel').textContent=quoteData.share_count||0;
-    document.getElementById('contextPreview').textContent=qCtx()||'(No context text saved for this quote)';
-    
-    var merged=[].concat(DEFAULT_TAGS,parseTags(quoteData.hashtags));
-    var seen={},uniq=[];
-    merged.forEach(function(t){var k=t.toLowerCase();if(t&&!seen[k]){seen[k]=1;uniq.push(t)}});
-    document.getElementById('hashtagInput').value=uniq.join(' ');
-    
-    if(quoteData.background_url||quoteData.image_url){
-      selectBg(quoteData.background_url||quoteData.image_url);
-    }
-    isManualFont=false;
-    renderCanvas();
-  }catch(e){
-    console.error('loadQuote error:', e);
-  }
-}
+      <div class="p-4 space-y-4">
+        
+        <!-- ═════════ TAB 1: BACKGROUND / SELFIE ═════════ -->
+        <div id="tab-photo" class="space-y-4">
+          
+          <!-- Selfie & Camera Upload Buttons -->
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Personalize with Your Photo</label>
+            <div class="grid grid-cols-2 gap-2">
+              <!-- Take Selfie -->
+              <button onclick="document.getElementById('selfieCameraInput').click()" class="p-3 rounded-xl border border-primary/20 bg-primary/5 hover:bg-primary/10 flex items-center justify-center gap-2 text-primary font-headline font-bold text-xs transition-colors">
+                <span class="material-symbols-outlined text-[18px]">photo_camera</span> Take Selfie
+              </button>
+              <!-- Upload from Phone -->
+              <button onclick="document.getElementById('phoneGalleryInput').click()" class="p-3 rounded-xl border border-surface-c bg-surface-low hover:bg-surface-c flex items-center justify-center gap-2 text-on-surface font-headline font-bold text-xs transition-colors">
+                <span class="material-symbols-outlined text-[18px]">add_photo_alternate</span> Photos / Video
+              </button>
+            </div>
+            <!-- Hidden native file inputs -->
+            <input type="file" id="selfieCameraInput" accept="image/*" capture="user" class="hidden" onchange="handleDeviceMedia(event)">
+            <input type="file" id="phoneGalleryInput" accept="image/*,video/mp4,video/quicktime,video/webm" class="hidden" onchange="handleDeviceMedia(event)">
+          </div>
 
-async function loadMedia(){
-  try{
-    var r=await supabaseClient.from('media').select('*').in('type',['background','video']).eq('is_active',true).order('created_at',{ascending:false}).limit(60);
-    mediaList=r.data||[];
-    var g=document.getElementById('bgGrid');g.innerHTML='';
-    if(!mediaList.length){g.innerHTML='<p class="text-[12px] col-span-3 text-[#7a7b75]">Default gradients loaded.</p>';return}
-    mediaList.forEach(function(m,i){
-      var url=m.url||m.thumbnail_url||''; if(!url)return;
-      var d=document.createElement('button');
-      d.className='relative h-[64px] rounded-xl overflow-hidden border-2 border-transparent transition hover:opacity-90';
-      d.innerHTML=(m.type==='video'?'<video src="'+url+'" muted playsinline preload="metadata" class="w-full h-full object-cover"></video><span class="absolute bottom-1 right-1 text-[9px] font-black bg-black/70 text-white px-1.5 rounded">VIDEO</span>':'<img src="'+url+'" loading="lazy" class="w-full h-full object-cover">');
-      d.onclick=function(){selectBg(url,d)};
-      g.appendChild(d);
-      if(i===0&&!selectedBg)selectBg(url,d);
-    });
-  }catch(e){
-    console.error('loadMedia error:', e);
-  }
-}
+          <!-- Media Library Preset Picker -->
+          <div class="pt-2 border-t border-surface-c">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-outline">Media Library</span>
+              <button onclick="openMediaModal()" class="text-xs font-bold text-primary flex items-center gap-0.5 hover:underline">
+                <span class="material-symbols-outlined text-[14px]">photo_library</span> Choose Background
+              </button>
+            </div>
+          </div>
 
-function selectBg(url,el){
-  selectedBg=url;
-  document.querySelectorAll('#bgGrid button').forEach(function(b){b.style.borderColor='transparent'});
-  if(el)el.style.borderColor='#3d6285';
-  bgImg=new Image();
-  bgImg.crossOrigin='anonymous';
-  bgImg.onload=function(){renderCanvas()};
-  bgImg.onerror=function(){renderCanvas()};
-  bgImg.src=url;
-}
+          <!-- Solid / Gradient Palette + Color Picker -->
+          <div class="pt-2 border-t border-surface-c">
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Solid Color Background</label>
+            <div class="flex items-center gap-2">
+              <div onclick="setSolidBg('#3d6285')" class="color-swatch bg-[#3d6285]"></div>
+              <div onclick="setSolidBg('#14342b')" class="color-swatch bg-[#14342b]"></div>
+              <div onclick="setSolidBg('#3b141a')" class="color-swatch bg-[#3b141a]"></div>
+              <div onclick="setSolidBg('#0e0e0c')" class="color-swatch bg-[#0e0e0c]"></div>
+              <div onclick="setSolidBg('#1e3a5f')" class="color-swatch bg-[#1e3a5f]"></div>
+              <!-- Native Color Picker -->
+              <label class="w-7 h-7 rounded-full border border-dashed border-outline flex items-center justify-center cursor-pointer hover:border-primary relative overflow-hidden" title="Pick Custom Color">
+                <span class="material-symbols-outlined text-[14px] text-outline">palette</span>
+                <input type="color" id="customBgColor" onchange="setSolidBg(this.value)" class="opacity-0 absolute inset-0 cursor-pointer">
+              </label>
+            </div>
+          </div>
 
-function bindUI(){
-  document.querySelectorAll('#platformTabs button').forEach(function(b){
-    b.onclick=function(){selectPlatform(b.dataset.p)};
-  });
-  document.getElementById('incContext').onchange=function(e){includeContext=e.target.checked;renderMockup()};
-  document.getElementById('customNote').oninput=function(){renderMockup()};
-  document.getElementById('hashtagInput').oninput=function(){renderMockup()};
-  document.getElementById('fontSize').oninput=function(e){
-    fontSize=parseInt(e.target.value,10);
-    isManualFont=true;
-    document.getElementById('fontSizeVal').textContent=fontSize+'px';
-    renderCanvas();
-  };
-  document.getElementById('autoFitBtn').onclick=function(){
-    isManualFont=false;
-    renderCanvas();
-    toast('Auto-fit applied');
-  };
-  document.querySelectorAll('[data-c]').forEach(function(b){
-    b.onclick=function(){fontColor=b.dataset.c;renderCanvas()};
-  });
-}
+          <!-- Overlay Dimmer Slider -->
+          <div class="pt-2 border-t border-surface-c">
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="text-outline uppercase text-[10px] tracking-wider">Background Dim (Legibility)</span>
+              <span id="dimVal" class="text-primary font-headline">40%</span>
+            </div>
+            <input type="range" id="dimSlider" min="0" max="85" value="40" oninput="handleDimChange(this.value)" class="w-full">
+          </div>
 
-function selectPlatform(p){
-  selectedPlatform=p;
-  localStorage.setItem('gstw_default_platform',p);
-  document.querySelectorAll('#platformTabs button').forEach(function(b){b.classList.toggle('active',b.dataset.p===p)});
-  document.getElementById('shareBtn').textContent='Share to '+p.charAt(0).toUpperCase()+p.slice(1);
-  isManualFont=false;
-  renderCanvas();
-}
+        </div>
 
-function wrapText(ctx,text,maxW){
-  var words=String(text).split(/\s+/),lines=[],line='';
-  words.forEach(function(w){
-    var t=line?line+' '+w:w;
-    if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w}else line=t;
-  });
-  if(line)lines.push(line);
-  return lines.length?lines:[''];
-}
+        <!-- ═════════ TAB 2: TEXT & TYPOGRAPHY ═════════ -->
+        <div id="tab-font" class="hidden space-y-4">
+          
+          <!-- Font Style -->
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Font Family</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="setFontFamily('serif')" id="f-serif" class="pill active justify-center font-serif text-xs py-2">Serif (Lora)</button>
+              <button onclick="setFontFamily('hand')" id="f-hand" class="pill justify-center font-hand text-sm py-2">Handwritten (Caveat)</button>
+              <button onclick="setFontFamily('classic')" id="f-classic" class="pill justify-center font-classic text-xs py-2">Classic (Cinzel)</button>
+              <button onclick="setFontFamily('sans')" id="f-sans" class="pill justify-center font-headline font-bold text-xs py-2">Modern (Sans)</button>
+            </div>
+          </div>
 
-function calcAutoFit(text,ref,maxW,maxH){
-  var c=document.createElement('canvas').getContext('2d'),low=24,high=320,best=56;
-  while(low<=high){
-    var mid=Math.floor((low+high)/2);
-    c.font='800 '+mid+'px "'+fontFamily+'"';
-    var lines=wrapText(c,text,maxW),lh=mid*1.25,total=lines.length*lh+mid*0.7+40;
-    var wid=Math.max.apply(null,lines.map(function(l){return c.measureText(l).width}));
-    if(wid<=maxW&&total<=maxH){best=mid;low=mid+2}else high=mid-2;
-  }
-  return Math.min(best,220);
-}
+          <!-- Font Size Slider -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="text-outline uppercase text-[10px] tracking-wider">Font Size</span>
+              <span id="fontSizeVal" class="text-primary font-headline">56px</span>
+            </div>
+            <input type="range" id="sizeSlider" min="30" max="95" value="56" oninput="handleSizeChange(this.value)" class="w-full">
+          </div>
 
-function drawCover(ctx,img,W,H){
-  var s=Math.max(W/img.naturalWidth,H/img.naturalHeight),w=img.naturalWidth*s,h=img.naturalHeight*s;
-  ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h);
-}
+          <!-- Font Color Palette + Native Picker -->
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Font Color</label>
+            <div class="flex items-center gap-2">
+              <div onclick="setTextColor('#ffffff')" class="color-swatch bg-[#ffffff]"></div>
+              <div onclick="setTextColor('#fdf8e2')" class="color-swatch bg-[#fdf8e2]" title="Cream"></div>
+              <div onclick="setTextColor('#f6c358')" class="color-swatch bg-[#f6c358]" title="Gold"></div>
+              <div onclick="setTextColor('#b0d5fe')" class="color-swatch bg-[#b0d5fe]" title="Soft Blue"></div>
+              <div onclick="setTextColor('#fda4af')" class="color-swatch bg-[#fda4af]" title="Rose"></div>
+              <label class="w-7 h-7 rounded-full border border-dashed border-outline flex items-center justify-center cursor-pointer hover:border-primary relative overflow-hidden" title="Pick Custom Color">
+                <span class="material-symbols-outlined text-[14px] text-outline">colorize</span>
+                <input type="color" id="customTextColor" onchange="setTextColor(this.value)" class="opacity-0 absolute inset-0 cursor-pointer">
+              </label>
+            </div>
+          </div>
 
-function renderCanvas(){
-  if(!quoteData)return;
-  var vert=(selectedPlatform==='tiktok'||selectedPlatform==='shorts');
-  var W=1080,H=vert?1920:1080, cv=document.getElementById('quoteCanvas');
-  if(cv.width!==W)cv.width=W;
-  if(cv.height!==H)cv.height=H;
-  var ctx=cv.getContext('2d');
-  ctx.fillStyle='#101418';
-  ctx.fillRect(0,0,W,H);
-  try{if(bgImg&&bgImg.naturalWidth)drawCover(ctx,bgImg,W,H)}catch(e){}
-  var g=ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'rgba(0,0,0,.55)');
-  g.addColorStop(.5,'rgba(0,0,0,.35)');
-  g.addColorStop(1,'rgba(0,0,0,.75)');
-  ctx.fillStyle=g;
-  ctx.fillRect(0,0,W,H);
-  
-  var txt=qText(),ref=qRef(),maxW=W*0.82,maxH=H*0.62;
-  if(!isManualFont){
-    fontSize=calcAutoFit(txt,ref,maxW,maxH);
-    var sl=document.getElementById('fontSize');if(sl)sl.value=fontSize;
-    document.getElementById('fontSizeVal').textContent=fontSize+'px';
-  }
-  ctx.textAlign='center';
-  ctx.fillStyle=fontColor;
-  ctx.shadowColor='rgba(0,0,0,.65)';
-  ctx.shadowBlur=22;
-  ctx.shadowOffsetY=5;
-  ctx.font='800 '+fontSize+'px "'+fontFamily+'", sans-serif';
-  var lines=wrapText(ctx,txt,maxW),lh=fontSize*1.25,total=lines.length*lh+70;
-  var y=H/2-total/2+lh/2;
-  lines.forEach(function(l){ctx.fillText(l,W/2,y);y+=lh});
-  
-  ctx.font='800 '+Math.max(30,Math.round(fontSize*0.36))+'px "'+fontFamily+'"';
-  ctx.fillStyle='#FFE9A8';
-  y+=18;
-  ctx.fillText(ref,W/2,y);
-  
-  ctx.shadowColor='transparent';
-  ctx.font='700 26px Manrope, sans-serif';
-  ctx.fillStyle='rgba(255,255,255,.85)';
-  ctx.fillText(DOMAIN.toUpperCase(),W/2,H-56);
-  renderMockup();
-}
+          <!-- Alignment -->
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Text Align</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="setTextAlignment('left')" id="al-left" class="pill justify-center py-1.5"><span class="material-symbols-outlined text-[16px]">format_align_left</span></button>
+              <button onclick="setTextAlignment('center')" id="al-center" class="pill active justify-center py-1.5"><span class="material-symbols-outlined text-[16px]">format_align_center</span></button>
+              <button onclick="setTextAlignment('right')" id="al-right" class="pill justify-center py-1.5"><span class="material-symbols-outlined text-[16px]">format_align_right</span></button>
+            </div>
+          </div>
 
-function plainCaption(){
-  var parts=[];
-  if(includeContext&&qCtx().trim())parts.push(qCtx().trim());
-  var n=(document.getElementById('customNote').value||'').trim();if(n)parts.push(n);
-  var t=(document.getElementById('hashtagInput').value||'').trim();if(t)parts.push(t);
-  parts.push(DOMAIN);
-  return parts.join('\n\n');
-}
+        </div>
 
-function htmlCaption(color){
-  var h='';
-  if(includeContext&&qCtx().trim())h+='<p>'+esc(qCtx().trim())+'</p>';
-  var n=(document.getElementById('customNote').value||'').trim();if(n)h+='<p class="mt-2">'+esc(n)+'</p>';
-  var t=(document.getElementById('hashtagInput').value||'').trim();
-  if(t){
-    var tags=t.split(/\s+/).map(function(x){return '<span style="color:'+color+';font-weight:700">'+esc(x)+'</span>'}).join(' ');
-    h+='<p class="mt-2">'+tags+'</p>';
-  }
-  h+='<p class="mt-2 opacity-60">'+DOMAIN+'</p>';
-  return h;
-}
+        <!-- ═════════ TAB 3: CAPTIONS & CONTEXT ═════════ -->
+        <div id="tab-caption" class="hidden space-y-4">
+          
+          <!-- Scripture Context (From quotes.html) -->
+          <div id="contextBox" class="p-3 bg-surface-low border border-surface-c rounded-xl space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-primary flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">menu_book</span> Scripture Context
+              </span>
+              <label class="flex items-center gap-1 text-[11px] font-semibold text-outline cursor-pointer">
+                <input type="checkbox" id="includeContextCheck" checked onchange="buildCaption()" class="accent-primary w-3.5 h-3.5"> Include
+              </label>
+            </div>
+            <p id="contextTextDisplay" class="text-xs text-on-surface-variant italic leading-relaxed"></p>
+          </div>
 
-function verifiedSVG(){return '<svg width="16" height="16" viewBox="0 0 24 24" fill="#1877f2" class="inline"><path d="M12 2l2.4 2.4 3.4-.5.9 3.3 3 1.7-1.4 3.1 1.4 3.1-3 1.7-.9 3.3-3.4-.5L12 22l-2.4-2.4-3.4.5-.9-3.3-3-1.7L3.7 12 2.3 8.9l3-1.7.9-3.3 3.4.5z"/><path d="M10.6 14.6l-2.1-2.1 1.1-1.1 1 1 3.7-3.7 1.1 1.1z" fill="#fff"/></svg>'}
+          <!-- Personal Thought -->
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-1.5">Personal Reflection</label>
+            <textarea id="personalReflection" rows="2" placeholder="Write a reflection or personal message..." oninput="buildCaption()" class="w-full bg-surface-low border border-surface-c rounded-xl p-2.5 text-xs outline-none focus:border-primary resize-none"></textarea>
+          </div>
 
-function renderMockup(){
-  if(!quoteData)return;
-  var wrap=document.getElementById('mockupWrap'),cv=document.getElementById('quoteCanvas');
-  var slot='<div id="mockSlot" class="bg-black flex items-center justify-center overflow-hidden"></div>';
-  var html='';
-  if(selectedPlatform==='facebook'){
-    html='<div class="bg-white rounded-2xl border border-[#e5e5e0] shadow-sm overflow-hidden"><div class="p-3 flex gap-3"><div class="w-10 h-10 rounded-full bg-gradient-to-br from-[#3d6285] to-[#6b9bc3] flex items-center justify-center text-white font-headline font-extrabold">G</div><div class="flex-1"><div class="flex items-center gap-1 text-[14px] font-bold">Go Spread The Word '+verifiedSVG()+'<span class="text-[#1877f2] font-semibold"> • Follow</span></div><div class="text-[12px] text-gray-500 flex items-center gap-1">Just now • <span class="material-symbols-outlined" style="font-size:14px">public</span></div></div><span class="material-symbols-outlined text-gray-400">more_horiz</span></div><div class="px-3 pb-3 text-[14px] leading-snug">'+htmlCaption('#1877f2')+'</div>'+slot+'<div class="px-3 py-2 flex justify-between text-[12px] text-gray-500"><span>❤️👍 1.2K</span><span>48 comments • 312 shares</span></div><div class="border-t grid grid-cols-3 text-[13px] font-semibold text-gray-600"><div class="py-2.5 text-center">👍 Like</div><div class="py-2.5 text-center">💬 Comment</div><div class="py-2.5 text-center">↗️ Share</div></div></div>';
-  }else if(selectedPlatform==='instagram'){
-    html='<div class="bg-white rounded-2xl border overflow-hidden"><div class="p-3 flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 p-[2px]"><div class="w-full h-full bg-white rounded-full flex items-center justify-center font-bold">G</div></div><b class="text-[13px]">gospreadtheword</b><span class="ml-auto material-symbols-outlined">more_horiz</span></div>'+slot+'<div class="p-3"><div class="flex gap-3 text-[22px]"><span>♡</span><span>💬</span><span>✈️</span><span class="ml-auto">🔖</span></div><b class="text-[13px]">1,184 likes</b><div class="text-[13px] mt-1"><b>gospreadtheword</b> '+htmlCaption('#00376b')+'</div></div></div>';
-  }else if(selectedPlatform==='tiktok'||selectedPlatform==='shorts'){
-    var isTT=selectedPlatform==='tiktok';
-    html='<div class="mx-auto w-[300px] h-[560px] bg-black rounded-[28px] overflow-hidden relative border-8 border-black shadow-xl">'+slot+'<div class="absolute right-2 bottom-24 flex flex-col gap-4 text-white text-center"><div><div class="text-[26px]">❤️</div><div class="text-[11px] font-bold">12.4K</div></div><div><div class="text-[26px]">💬</div><div class="text-[11px] font-bold">312</div></div><div><div class="text-[26px]">↗️</div><div class="text-[11px] font-bold">Share</div></div></div><div class="absolute left-3 right-14 bottom-3 text-white text-[12px]"><b>@gospreadtheword</b><div class="mt-1 opacity-95">'+htmlCaption(isTT?'#fff':'#3ea6ff')+'</div><div class="mt-2 text-[11px] opacity-80">♪ original sound - gstw</div></div></div>';
-  }else if(selectedPlatform==='x'){
-    html='<div class="bg-white rounded-2xl border p-3"><div class="flex gap-2"><div class="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold">G</div><div><div class="text-[14px]"><b>Go Spread The Word</b> <span class="text-gray-500">@gospreadtheword • now</span></div><div class="text-[14px] mt-1">'+htmlCaption('#1d9bf0')+'</div></div></div><div class="mt-2 rounded-2xl overflow-hidden border">'+slot+'</div><div class="flex justify-between mt-2 text-gray-500 text-[13px] px-2"><span>💬 12</span><span>🔁 84</span><span>♡ 412</span><span>📊 8K</span></div></div>';
-  }else{
-    html='<div class="rounded-2xl p-4" style="background:#0b141a"><div class="max-w-[360px] mx-auto rounded-xl overflow-hidden bg-[#dcf8c6]"><div class="bg-white">'+slot+'</div><div class="px-3 py-2 text-[13px] bg-white">'+htmlCaption('#00a884')+'<div class="text-right text-[11px] text-gray-500 mt-1">12:45 PM ✓✓</div></div></div></div>';
-  }
-  wrap.innerHTML=html;
-  var s=document.getElementById('mockSlot');
-  if(s){
-    cv.style.display='block';
-    s.appendChild(cv);
-  }
-}
+          <!-- Hashtags -->
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-1.5">Hashtags</label>
+            <div id="hashtagsList" class="flex flex-wrap gap-1 mb-2"></div>
+            <div class="flex gap-2">
+              <input type="text" id="newHashtagInput" placeholder="Add tag (e.g. #Grace)" onkeydown="if(event.key==='Enter'){event.preventDefault();addTag();}" class="flex-1 bg-surface-low border border-surface-c rounded-xl px-3 py-1.5 text-xs outline-none focus:border-primary">
+              <button onclick="addTag()" class="px-3 bg-primary text-white font-bold text-xs rounded-xl">Add</button>
+            </div>
+          </div>
 
-function getBlob(){
-  return new Promise(function(res,rej){
-    try{
-      document.getElementById('quoteCanvas').toBlob(function(b){b?res(b):rej(new Error('export failed'))},'image/png');
-    }catch(e){
-      rej(e);
-    }
-  });
-}
+          <!-- Full Clipboard Preview -->
+          <div class="p-3 bg-surface-low rounded-xl border border-surface-c">
+            <span class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">Caption Clipboard Preview</span>
+            <p id="fullCaptionDisplay" class="text-[11px] text-on-surface font-mono leading-relaxed line-clamp-3 select-all"></p>
+          </div>
 
-function fallbackCopy(t){
-  var ta=document.createElement('textarea');
-  ta.value=t;
-  document.body.appendChild(ta);
-  ta.select();
-  try{document.execCommand('copy')}catch(e){};
-  ta.remove();
-}
+        </div>
 
-async function handleShare(){
-  if(!quoteData)return toast('Quote not loaded yet');
-  var platform=selectedPlatform,plain=plainCaption(),btn=document.getElementById('shareBtn');
-  btn.disabled=true;
-  btn.textContent='Preparing…';
-  document.getElementById('shareStatus').textContent='Copying caption…';
-  
-  try{await navigator.clipboard.writeText(plain)}catch(e){fallbackCopy(plain)}
-  
-  var blob=null;
-  try{blob=await getBlob()}catch(e){console.warn('Canvas export tainted or blocked, proceeding with share link',e)}
-  var file=blob?new File([blob],'gstw-'+platform+'.png',{type:'image/png'}):null;
-  
-  if(navigator.share){
-    try{
-      if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-        await navigator.share({title:'Go Spread The Word',text:plain,files:[file]});
-      }else if(file&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
-        await navigator.share({title:'Go Spread The Word',text:plain,files:[file]});
-      }else{
-        await navigator.share({title:'Go Spread The Word',text:plain,url:'https://'+DOMAIN});
-      }
-      await logShare(platform);
-      btn.disabled=false;
-      selectPlatform(platform);
-      return;
-    }catch(err){
-      if(err&&(err.name==='AbortError'||/abort|cancel/i.test(err.message||''))){
-        toast('Share cancelled — not counted');
-        btn.disabled=false;
-        selectPlatform(platform);
-        return;
-      }
-      console.warn('Native share fallback',err);
-    }
-  }
-  
-  try{
-    if(blob){
-      var u=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=u;
-      a.download='gstw-'+(quoteData.id||'quote')+'-'+platform+'.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function(){URL.revokeObjectURL(u)},4000);
-    }
-    var shareUrl='https://'+DOMAIN+'/quote/'+(quoteData.id||'');
-    if(platform==='facebook'){
-      window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(shareUrl),'_blank','width=600,height=650');
-      toast('Caption copied! Image downloaded — paste into Facebook');
-    }else if(platform==='x'){
-      window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(plain.slice(0,260))+'&url='+encodeURIComponent(shareUrl),'_blank');
-    }else if(platform==='whatsapp'){
-      window.open('https://wa.me/?text='+encodeURIComponent(plain+'\n'+shareUrl),'_blank');
-    }else{
-      toast('Image downloaded + caption copied — paste into '+platform);
-    }
-    await logShare(platform);
-  }catch(e){
-    console.error(e);
-    await logShare(platform);
-  }
-  btn.disabled=false;
-  selectPlatform(platform);
-}
+      </div>
 
-async function logShare(platform){
-  var now=Date.now();
-  var dedupeKey=(quoteData.id||'qid')+'_'+platform;
-  if(lastShareTimes[dedupeKey]&&(now-lastShareTimes[dedupeKey]<30000)){
-    document.getElementById('shareStatus').textContent='Already logged ✓';
-    toast('Share credited! Keep spreading the Word.');
-    return true;
-  }
-  
-  document.getElementById('shareStatus').textContent='Logging share…';
-  try{
-    var payload={
-      user_id:currentUser.id,
-      quote_id:quoteData.id,
-      platform:platform,
-      campaign_id:quoteData.campaign_id||null
+      <!-- BOTTOM SHARE BUTTON -->
+      <div class="p-3 bg-surface-low border-t border-surface-c">
+        <button onclick="openPlatformModal()" class="w-full py-3 rounded-xl signature-gradient text-white font-headline font-bold text-xs shadow-md flex items-center justify-center gap-1.5 active:scale-98 transition-transform">
+          <span class="material-symbols-outlined text-[16px]">share</span> Share The Word
+        </button>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- PLATFORM SHARE MODAL -->
+  <div id="shareModal" class="modal-overlay" onclick="if(event.target===this)closePlatformModal()">
+    <div class="modal-sheet p-5 space-y-4">
+      <div class="flex justify-between items-center border-b border-surface-c pb-3">
+        <div>
+          <h3 class="font-headline font-bold text-base text-on-surface">Share To Platform</h3>
+          <p class="text-[11px] text-on-surface-variant">Caption will copy to clipboard automatically</p>
+        </div>
+        <button onclick="closePlatformModal()" class="text-outline"><span class="material-symbols-outlined">close</span></button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <!-- Instagram -->
+        <button onclick="postToPlatform('instagram')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
+          <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs">IG</div>
+          <div><p class="font-headline font-bold text-xs">Instagram</p><p class="text-[10px] text-outline">Post / Reel (4:5)</p></div>
+        </button>
+        <!-- TikTok -->
+        <button onclick="postToPlatform('tiktok')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
+          <div class="w-9 h-9 rounded-lg bg-black text-white flex items-center justify-center font-bold text-xs">TT</div>
+          <div><p class="font-headline font-bold text-xs">TikTok</p><p class="text-[10px] text-outline">Story / Video (9:16)</p></div>
+        </button>
+        <!-- YouTube Shorts -->
+        <button onclick="postToPlatform('youtube')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
+          <div class="w-9 h-9 rounded-lg bg-[#ff0000] text-white flex items-center justify-center font-bold text-xs">YT</div>
+          <div><p class="font-headline font-bold text-xs">YouTube</p><p class="text-[10px] text-outline">Shorts (9:16)</p></div>
+        </button>
+        <!-- Facebook -->
+        <button onclick="postToPlatform('facebook')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
+          <div class="w-9 h-9 rounded-lg bg-[#1877f2] text-white flex items-center justify-center font-bold text-xs">FB</div>
+          <div><p class="font-headline font-bold text-xs">Facebook</p><p class="text-[10px] text-outline">Feed / Story (4:5)</p></div>
+        </button>
+        <!-- WhatsApp -->
+        <button onclick="postToPlatform('whatsapp')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
+          <div class="w-9 h-9 rounded-lg bg-[#25d366] text-white flex items-center justify-center font-bold text-xs">WA</div>
+          <div><p class="font-headline font-bold text-xs">WhatsApp</p><p class="text-[10px] text-outline">Status (1:1)</p></div>
+        </button>
+        <!-- Save Image -->
+        <button onclick="postToPlatform('download')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
+          <div class="w-9 h-9 rounded-lg bg-surface-low text-primary flex items-center justify-center font-bold text-xs"><span class="material-symbols-outlined text-[18px]">download</span></div>
+          <div><p class="font-headline font-bold text-xs">Save Image</p><p class="text-[10px] text-outline">To Photos</p></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEDIA PICKER MODAL -->
+  <div id="mediaModal" class="modal-overlay" onclick="if(event.target===this)closeMediaModal()">
+    <div class="modal-sheet p-5 space-y-4 max-w-xl">
+      <div class="flex justify-between items-center border-b border-surface-c pb-3">
+        <h3 class="font-headline font-bold text-base">Media Library</h3>
+        <button onclick="closeMediaModal()" class="text-outline"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="filterMedia('all')" id="m-all" class="pill active">All</button>
+        <button onclick="filterMedia('video')" id="m-video" class="pill">Videos</button>
+        <button onclick="filterMedia('background')" id="m-background" class="pill">Photos</button>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 max-h-72 overflow-y-auto" id="mediaGrid">
+        <div class="col-span-full py-8 text-center text-xs text-outline">Loading media...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPRUCED-UP SUCCESS MODAL -->
+  <div id="successModal" class="modal-overlay" onclick="if(event.target===this)closeSuccessModal()">
+    <div class="modal-sheet p-6 text-center space-y-4">
+      <div class="w-16 h-16 rounded-2xl signature-gradient text-white flex items-center justify-center mx-auto shadow-lg">
+        <span class="material-symbols-outlined text-[36px] filled">check_circle</span>
+      </div>
+      
+      <div>
+        <h3 class="font-headline font-extrabold text-xl text-on-surface">Word Shared!</h3>
+        <p class="text-xs text-on-surface-variant mt-1" id="successSub">Your seed has been planted 🌱</p>
+      </div>
+
+      <!-- Generated Image Preview -->
+      <div class="w-28 mx-auto aspect-[4/5] rounded-xl overflow-hidden border-2 border-surface-c shadow-sm bg-black">
+        <img id="successImgThumb" src="" class="w-full h-full object-cover">
+      </div>
+
+      <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-bold flex items-center justify-center gap-1.5">
+        <span class="material-symbols-outlined text-[16px] filled text-emerald-600">content_paste</span> Caption & hashtags copied!
+      </div>
+
+      <div class="space-y-2 pt-2">
+        <button onclick="reshare()" class="w-full py-3 bg-primary text-white font-headline font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform">
+          <span class="material-symbols-outlined text-[16px]">repeat</span> Reshare to Another Platform
+        </button>
+        <button onclick="window.location.href='impact.html'" class="w-full py-3 bg-surface-low text-on-surface font-headline font-bold text-xs rounded-xl">
+          View Your Impact
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    const supabaseClient = supabase.createClient(
+      'https://nhymadutuhpjgkiurify.supabase.co',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5oeW1hZHV0dWhwamdraXVyaWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5OTI5NzgsImV4cCI6MjA5NTU2ODk3OH0.kC5Ytuoi8Sy97ZTSZ8lEWeH1rngcbeHSxobOMIQahkM'
+    );
+
+    // Platform configs
+    const PLATFORMS = {
+      'instagram': { name: 'Instagram', ratio: '4/5', w: 1080, h: 1350 },
+      'tiktok':    { name: 'TikTok',    ratio: '9/16', w: 1080, h: 1920 },
+      'youtube':   { name: 'YouTube Shorts', ratio: '9/16', w: 1080, h: 1920 },
+      'facebook':  { name: 'Facebook',  ratio: '4/5', w: 1080, h: 1350 },
+      'whatsapp':  { name: 'WhatsApp',  ratio: '1/1', w: 1080, h: 1080 },
+      'twitter':   { name: 'X / Twitter', ratio: '16/9', w: 1920, h: 1080 },
+      'download':  { name: 'Standard',  ratio: '4/5', w: 1080, h: 1350 }
     };
-    var r=await supabaseClient.from('shares').insert(payload);
-    if(r.error){
-      console.error(r.error);
-      document.getElementById('shareStatus').textContent='Log failed';
-      toast('Share completed, but count sync failed: '+r.error.message);
-      return false;
-    }
-    lastShareTimes[dedupeKey]=now;
-    document.getElementById('shareStatus').textContent='Credited to '+platform+' ✓';
-    var el=document.getElementById('shareCountLabel'),n=parseInt(el.textContent||'0',10);
-    if(!isNaN(n)) el.textContent=n+1;
-    toast('Share credited to '+platform+' ✓');
-    return true;
-  }catch(e){
-    console.error(e);
-    document.getElementById('shareStatus').textContent='Log error';
-    return false;
-  }
-}
 
-init();
-</script>
+    // State
+    let currentUser = null;
+    let quoteData = { id: null, text: 'The Word is with you today.', source: 'GSTW', context: '' };
+    let currentPlatform = 'instagram';
+    let currentFont = 'serif';
+    let currentFontSize = 56;
+    let currentFontColor = '#ffffff';
+    let currentTextAlign = 'center';
+    let currentDim = 0.40;
+    let currentHashtags = ['#SpreadTheWord', '#GreatCommission'];
+
+    // Coordinates (normalized 0.0 to 1.0)
+    let normX = 0.5, normY = 0.5;
+
+    // Media background
+    let isVideoBg = false;
+    const bgVideo = document.createElement('video');
+    bgVideo.muted = true; bgVideo.loop = true; bgVideo.playsInline = true; bgVideo.crossOrigin = 'anonymous';
+
+    const bgImage = new Image();
+    bgImage.crossOrigin = 'anonymous';
+    let solidColor = '#3d6285';
+
+    // Canvas
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    let isDragging = false, dragStartX = 0, dragStartY = 0;
+
+    function isVideoUrl(url) {
+      if (!url) return false;
+      const clean = url.split('?')[0].split('#')[0].toLowerCase().trim();
+      return clean.endsWith('.mp4') || clean.endsWith('.webm') || clean.endsWith('.mov') || clean.endsWith('.m4v');
+    }
+
+    // ════════════════════════════════════════════
+    // INITIALIZATION & DIRECT DB FETCH
+    // ════════════════════════════════════════════
+    async function init() {
+      // 1. Auth check
+      const { data: session } = await supabaseClient.auth.getSession();
+      if (session?.session) {
+        currentUser = session.session.user;
+        const profile = await supabaseClient.from('profiles').select('default_platform').eq('id', currentUser.id).single();
+        if (profile?.data?.default_platform) {
+          const pref = profile.data.default_platform.toLowerCase();
+          if (PLATFORMS[pref]) currentPlatform = pref;
+        }
+      }
+
+      // 2. Fetch Quote by ID (from URL, session, or Live default)
+      const urlParams = new URLSearchParams(window.location.search);
+      const qId = urlParams.get('id') || sessionStorage.getItem('gstw_selected_quote_id') || sessionStorage.getItem('gstw_quote_id');
+
+      let query = supabaseClient.from('quotes').select('*');
+      if (qId) query = query.eq('id', qId);
+      else query = query.eq('status', 'live').order('published_at', { ascending: false });
+
+      const { data } = await query.limit(1).single();
+
+      if (data) {
+        quoteData.id = data.id;
+        quoteData.text = data.text;
+        quoteData.source = data.source || 'GSTW';
+        quoteData.context = data.context || '';
+
+        // Display context
+        if (data.context) {
+          document.getElementById('contextTextDisplay').textContent = `"${data.context}"`;
+          document.getElementById('contextBox').classList.remove('hidden');
+        } else {
+          document.getElementById('contextBox').classList.add('hidden');
+        }
+
+        // Set quote background
+        if (data.background_url) {
+          loadBackgroundMedia(data.background_url);
+        } else {
+          loadBackgroundMedia('/images/default-hero.jpg');
+        }
+      } else {
+        loadBackgroundMedia('/images/default-hero.jpg');
+      }
+
+      // Setup platform & canvas
+      setPlatformRatio(currentPlatform);
+      renderHashtagsList();
+      buildCaption();
+      setupCanvasInteractions();
+      runRenderLoop();
+    }
+
+    // ════════════════════════════════════════════
+    // PLATFORM RATIO & ADAPTIVE SIZING
+    // ════════════════════════════════════════════
+    function setPlatformRatio(platformKey) {
+      currentPlatform = PLATFORMS[platformKey] ? platformKey : 'instagram';
+      const config = PLATFORMS[currentPlatform];
+
+      canvas.width = config.w;
+      canvas.height = config.h;
+      canvas.style.setProperty('aspect-ratio', config.ratio, 'important');
+
+      document.getElementById('platformLabel').innerHTML = `
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> ${config.name} (${config.ratio})
+      `;
+
+      document.querySelectorAll('#platformRatioBar .pill').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('btn-rat-' + currentPlatform)?.classList.add('active');
+
+      drawCanvas();
+    }
+
+    // ════════════════════════════════════════════
+    // BACKGROUND HANDLERS (SELFIE / GALLERY / VIDEO)
+    // ════════════════════════════════════════════
+    function loadBackgroundMedia(url) {
+      if (!url) return;
+      if (isVideoUrl(url)) {
+        isVideoBg = true;
+        bgVideo.src = url;
+        bgVideo.play().catch(() => {});
+      } else {
+        isVideoBg = false;
+        bgVideo.pause();
+        bgImage.src = url;
+        bgImage.onload = () => drawCanvas();
+      }
+      drawCanvas();
+    }
+
+    // Handles user selfie camera or phone upload
+    function handleDeviceMedia(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const objUrl = URL.createObjectURL(file);
+      if (file.type.startsWith('video/')) {
+        isVideoBg = true;
+        bgVideo.src = objUrl;
+        bgVideo.play().catch(() => {});
+      } else {
+        isVideoBg = false;
+        bgVideo.pause();
+        bgImage.src = objUrl;
+        bgImage.onload = () => drawCanvas();
+      }
+      drawCanvas();
+    }
+
+    function setSolidBg(hex) {
+      isVideoBg = false;
+      bgVideo.pause();
+      bgImage.src = '';
+      solidColor = hex;
+      drawCanvas();
+    }
+
+    // ════════════════════════════════════════════
+    // CANVAS DRAWING & RENDER LOOP
+    // ════════════════════════════════════════════
+    function runRenderLoop() {
+      function frame() {
+        if (isVideoBg && !bgVideo.paused) {
+          drawCanvas();
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function drawCanvas() {
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // 1. Draw Media Background
+      if (isVideoBg && bgVideo.readyState >= 2) {
+        const vRatio = bgVideo.videoWidth / bgVideo.videoHeight;
+        const cRatio = w / h;
+        let dw, dh, dx, dy;
+        if (vRatio > cRatio) { dh = h; dw = h * vRatio; dx = (w - dw) / 2; dy = 0; }
+        else { dw = w; dh = w / vRatio; dx = 0; dy = (h - dh) / 2; }
+        ctx.drawImage(bgVideo, dx, dy, dw, dh);
+      } else if (bgImage.complete && bgImage.naturalWidth > 0) {
+        const imgRatio = bgImage.naturalWidth / bgImage.naturalHeight;
+        const cRatio = w / h;
+        let dw, dh, dx, dy;
+        if (imgRatio > cRatio) { dh = h; dw = h * imgRatio; dx = (w - dw) / 2; dy = 0; }
+        else { dw = w; dh = w / imgRatio; dx = 0; dy = (h - dh) / 2; }
+        ctx.drawImage(bgImage, dx, dy, dw, dh);
+      } else {
+        ctx.fillStyle = solidColor;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 2. Dim Overlay
+      if (currentDim > 0) {
+        ctx.fillStyle = `rgba(14, 14, 12, ${currentDim})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 3. Scale factor based on standard 1080 width
+      const scale = w / 1080;
+      const fSize = currentFontSize * scale;
+
+      // 4. Configure Font
+      let fontFamily = '"Lora", serif';
+      let weight = '500';
+      if (currentFont === 'sans') { fontFamily = '"Plus Jakarta Sans", sans-serif'; weight = '700'; }
+      else if (currentFont === 'hand') { fontFamily = '"Caveat", cursive'; weight = '700'; }
+      else if (currentFont === 'classic') { fontFamily = '"Cinzel", serif'; weight = '700'; }
+
+      ctx.font = `${weight} ${fSize}px ${fontFamily}`;
+      ctx.textAlign = currentTextAlign;
+      ctx.textBaseline = 'middle';
+
+      // 5. Wrap lines
+      const maxW = w * 0.82;
+      const lines = wrapText(quoteData.text, maxW);
+      const lineHeight = fSize * 1.35;
+      const blockH = lines.length * lineHeight;
+
+      // 6. Coordinate position
+      const cx = normX * w;
+      const cy = normY * h;
+      const startY = cy - (blockH / 2) + (lineHeight / 2);
+
+      // 7. Drop Shadow
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = 15 * scale;
+      ctx.shadowOffsetY = 3 * scale;
+      ctx.fillStyle = currentFontColor;
+
+      // Draw Quote Lines
+      lines.forEach((line, idx) => {
+        let lx = cx;
+        if (currentTextAlign === 'left') lx = cx - (maxW / 2);
+        else if (currentTextAlign === 'right') lx = cx + (maxW / 2);
+        ctx.fillText(line, lx, startY + (idx * lineHeight));
+      });
+
+      // Source reference
+      ctx.font = `bold ${Math.max(22 * scale, 18)}px "Plus Jakarta Sans", sans-serif`;
+      ctx.fillStyle = '#b0d5fe';
+      ctx.shadowBlur = 10 * scale;
+      const refY = startY + (lines.length * lineHeight) + (26 * scale);
+      ctx.fillText(`— ${(quoteData.source || 'GSTW').toUpperCase()}`, cx, refY);
+
+      // Watermark
+      ctx.shadowBlur = 5 * scale;
+      ctx.font = `600 ${Math.max(20 * scale, 15)}px "Plus Jakarta Sans", sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fillText('gospreadtheword.app', w - (32 * scale), h - (32 * scale));
+
+      // Reset
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+    }
+
+    function wrapText(text, maxW) {
+      const words = (text || '').split(' ');
+      const lines = [];
+      let cur = '';
+      for (let i = 0; i < words.length; i++) {
+        const test = cur + words[i] + ' ';
+        if (ctx.measureText(test).width > maxW && i > 0) {
+          lines.push(cur.trim());
+          cur = words[i] + ' ';
+        } else { cur = test; }
+      }
+      lines.push(cur.trim());
+      return lines;
+    }
+
+    // ════════════════════════════════════════════
+    // DRAG / TOUCH NORMALIZATION
+    // ════════════════════════════════════════════
+    function setupCanvasInteractions() {
+      const getNormCoords = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) / rect.width,
+          y: (clientY - rect.top) / rect.height
+        };
+      };
+
+      const onStart = (e) => {
+        isDragging = true;
+        const p = getNormCoords(e);
+        dragStartX = p.x - normX;
+        dragStartY = p.y - normY;
+      };
+
+      const onMove = (e) => {
+        if (!isDragging) return;
+        e.preventDefault();
+        const p = getNormCoords(e);
+        normX = Math.max(0.12, Math.min(0.88, p.x - dragStartX));
+        normY = Math.max(0.12, Math.min(0.88, p.y - dragStartY));
+        drawCanvas();
+      };
+
+      const onEnd = () => { isDragging = false; };
+
+      canvas.addEventListener('mousedown', onStart);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onEnd);
+
+      canvas.addEventListener('touchstart', onStart, { passive: false });
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onEnd);
+    }
+
+    function resetPosition() {
+      normX = 0.5; normY = 0.5;
+      drawCanvas();
+    }
+
+    // ════════════════════════════════════════════
+    // TYPOGRAPHY & CONTROLS
+    // ════════════════════════════════════════════
+    function setFontFamily(f) {
+      currentFont = f;
+      document.querySelectorAll('#tab-font .pill[id^="f-"]').forEach(b => b.classList.remove('active'));
+      document.getElementById('f-' + f)?.classList.add('active');
+      drawCanvas();
+    }
+
+    function handleSizeChange(val) {
+      currentFontSize = parseInt(val);
+      document.getElementById('fontSizeVal').textContent = val + 'px';
+      drawCanvas();
+    }
+
+    function setTextColor(hex) {
+      currentFontColor = hex;
+      drawCanvas();
+    }
+
+    function setTextAlignment(al) {
+      currentTextAlign = al;
+      document.querySelectorAll('#tab-font .pill[id^="al-"]').forEach(b => b.classList.remove('active'));
+      document.getElementById('al-' + al)?.classList.add('active');
+      drawCanvas();
+    }
+
+    function handleDimChange(val) {
+      currentDim = parseInt(val) / 100;
+      document.getElementById('dimVal').textContent = val + '%';
+      drawCanvas();
+    }
+
+    function switchTab(tab) {
+      ['photo', 'font', 'caption'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-btn-' + t).classList.toggle('active', t === tab);
+      });
+    }
+
+    // ════════════════════════════════════════════
+    // HASHTAGS & CAPTIONS
+    // ════════════════════════════════════════════
+    function renderHashtagsList() {
+      const el = document.getElementById('hashtagsList');
+      el.innerHTML = currentHashtags.map((tag, idx) => `
+        <span class="pill active py-0.5 text-[11px]">
+          ${tag}
+          <span onclick="removeTag(${idx})" class="material-symbols-outlined text-[13px] hover:text-red-300 ml-0.5">close</span>
+        </span>
+      `).join('');
+      buildCaption();
+    }
+
+    function addTag() {
+      const input = document.getElementById('newHashtagInput');
+      let val = input.value.trim();
+      if (val) {
+        if (!val.startsWith('#')) val = '#' + val;
+        if (!currentHashtags.includes(val)) {
+          currentHashtags.push(val);
+          renderHashtagsList();
+        }
+        input.value = '';
+      }
+    }
+
+    function removeTag(idx) {
+      currentHashtags.splice(idx, 1);
+      renderHashtagsList();
+    }
+
+    function buildCaption() {
+      const incCtx = document.getElementById('includeContextCheck')?.checked;
+      const note = document.getElementById('personalReflection')?.value.trim();
+      const tags = currentHashtags.join(' ');
+      
+      let caption = `"${quoteData.text}" — ${quoteData.source}\n\n`;
+      if (incCtx && quoteData.context) caption += `Context: ${quoteData.context}\n\n`;
+      if (note) caption += `${note}\n\n`;
+      caption += `${tags}\n\ngospreadtheword.app`;
+
+      document.getElementById('fullCaptionDisplay').textContent = caption;
+      return caption;
+    }
+
+    // ════════════════════════════════════════════
+    // SHARING & CLIPBOARD ENGINE
+    // ════════════════════════════════════════════
+    function openPlatformModal() { document.getElementById('shareModal').classList.add('open'); }
+    function closePlatformModal() { document.getElementById('shareModal').classList.remove('open'); }
+
+    async function postToPlatform(platform) {
+      const caption = buildCaption();
+      closePlatformModal();
+
+      // Adjust ratio
+      if (platform !== 'download') {
+        setPlatformRatio(platform);
+      }
+
+      // 1. Write text to clipboard immediately
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { await navigator.clipboard.writeText(caption); } catch(e) {}
+      }
+
+      // 2. Export Image
+      const dataUrl = canvas.toDataURL('image/png');
+
+      // 3. For Facebook: Also copy image blob to clipboard & auto-download
+      if (platform === 'facebook' && navigator.clipboard && window.ClipboardItem) {
+        canvas.toBlob(async (blob) => {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          } catch(e) { console.warn('Image clipboard write failed', e); }
+        }, 'image/png');
+
+        // Download image for easy attachment
+        const fbLink = document.createElement('a');
+        fbLink.download = `GSTW-Post-${Date.now()}.png`;
+        fbLink.href = dataUrl;
+        fbLink.click();
+      }
+
+      // 4. Log share in database
+      if (currentUser && quoteData.id) {
+        try {
+          await supabaseClient.from('shares').insert({
+            user_id: currentUser.id,
+            quote_id: quoteData.id,
+            platform: platform,
+            created_at: new Date().toISOString()
+          });
+        } catch(e) {}
+      }
+
+      // 5. Trigger destination app
+      if (platform === 'download') {
+        const link = document.createElement('a');
+        link.download = `GSTW-Quote-${Date.now()}.png`;
+        link.href = dataUrl;
+        link.click();
+      } else if (platform === 'instagram') {
+        window.open('https://instagram.com', '_blank');
+      } else if (platform === 'tiktok') {
+        window.open('https://tiktok.com', '_blank');
+      } else if (platform === 'youtube') {
+        window.open('https://youtube.com/shorts', '_blank');
+      } else if (platform === 'facebook') {
+        window.open('https://facebook.com', '_blank');
+      } else if (platform === 'whatsapp') {
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(caption)}`, '_blank');
+      }
+
+      // 6. Trigger Confetti & Success Modal
+      setTimeout(() => {
+        showCelebration(dataUrl, platform);
+      }, 400);
+    }
+
+    function showCelebration(imgSrc, platform) {
+      document.getElementById('successImgThumb').src = imgSrc;
+      document.getElementById('successSub').textContent = `Shared to ${PLATFORMS[platform]?.name || 'Social Media'}!`;
+      document.getElementById('successModal').classList.add('open');
+
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 75, spread: 60, origin: { y: 0.6 } });
+      }
+    }
+
+    function closeSuccessModal() { document.getElementById('successModal').classList.remove('open'); }
+    function reshare() { closeSuccessModal(); setTimeout(openPlatformModal, 200); }
+
+       // ════════════════════════════════════════════
+    // MEDIA LIBRARY PICKER MODAL (RESTRICTED TO BG & VIDEO)
+    // ════════════════════════════════════════════
+    function openMediaModal() { 
+      document.getElementById('mediaModal').classList.add('open'); 
+      filterMedia('all'); 
+    }
+    
+    function closeMediaModal() { 
+      document.getElementById('mediaModal').classList.remove('open'); 
+    }
+
+    async function filterMedia(category) {
+      const grid = document.getElementById('mediaGrid');
+      grid.innerHTML = '<div class="col-span-full py-8 text-center text-xs text-outline">Loading media...</div>';
+      
+      document.querySelectorAll('#mediaModal .pill').forEach(p => p.classList.remove('active'));
+      document.getElementById('m-' + category)?.classList.add('active');
+      
+      try {
+        // Base query always restricts to is_active
+        let query = supabaseClient
+          .from('media')
+          .select('id, url, type, label, name, created_at')
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
+
+        // Restrict to 'background' and 'video' only
+        if (category === 'all') {
+          query = query.in('type', ['background', 'video']);
+        } else if (category === 'video' || category === 'background') {
+          query = query.eq('type', category);
+        } else {
+          // Fallback safeguard
+          query = query.in('type', ['background', 'video']);
+        }
+
+        const { data, error } = await query;
+        if (error) throw error;
+
+        if (!data || !data.length) {
+          grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-outline">No media found in ${category}.</div>`;
+          return;
+        }
+
+        grid.innerHTML = data.map(m => {
+          const isVid = isVideoUrl(m.url) || m.type === 'video';
+          const thumb = isVid
+            ? `<video src="${m.url}#t=0.1" class="w-full h-full object-cover" muted preload="metadata"></video><span class="material-symbols-outlined text-white text-[14px] absolute top-1 right-1 bg-black/60 rounded p-0.5">videocam</span>`
+            : `<img src="${m.url}" class="w-full h-full object-cover" loading="lazy">`;
+          return `
+            <div onclick="selectMedia('${m.url}')" class="aspect-square bg-slate-100 rounded-xl overflow-hidden border border-surface-c hover:border-primary cursor-pointer relative group active:scale-95 transition-transform">
+              ${thumb}
+              <div class="absolute inset-x-0 bottom-0 bg-black/60 text-white text-[9px] px-1.5 py-0.5 truncate opacity-0 group-hover:opacity-100">${m.label || m.name || 'Media'}</div>
+            </div>
+          `;
+        }).join('');
+      } catch(e) {
+        console.error('Error loading media:', e);
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-rose-500">Error loading media.</div>`;
+      }
+    }
+    function selectMedia(url) {
+      loadBackgroundMedia(url);
+      closeMediaModal();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
 </body>
 </html>
