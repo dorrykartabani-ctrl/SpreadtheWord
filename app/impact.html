@@ -39,6 +39,11 @@
     .dash-card { background: white; border-radius: 24px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); border: 1px solid #f1f5f9; }
     .avatar-float { filter: drop-shadow(0 10px 18px rgba(61, 98, 133, 0.18)); }
     .first-trophy-banner { background: linear-gradient(135deg, #1e293b, #0f172a); }
+    
+    .toggle-btn { padding: 5px 14px; border-radius: 99px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; transition: all 0.2s ease; }
+    .toggle-btn.active { background: #3d6285; color: #ffffff; box-shadow: 0 2px 8px rgba(61,98,133,0.25); }
+    .toggle-btn:not(.active) { background: #f1f5f9; color: #64748b; }
+    .toggle-btn:not(.active):hover { background: #e2e8f0; }
   </style>
 </head>
 <body class="pb-32">
@@ -59,38 +64,37 @@
 </header>
 
 <main class="px-5 max-w-[430px] mx-auto space-y-6" style="padding-top: calc(5.2rem + env(safe-area-inset-top));">
-
-  <!-- HERO CARD: FLOATING AVATAR + KINGDOM TIER BADGE + PROGRESSION -->
+  
+  <!-- HERO CARD: AVATAR + TIER BADGE + PROGRESSION -->
   <section class="dash-card flex items-center gap-5 relative overflow-hidden !bg-white border-slate-100">
     <div class="absolute top-0 right-0 w-36 h-36 bg-gold/5 rounded-full blur-3xl pointer-events-none"></div>
     
-    <!-- Floating Avatar Image -->
+    <!-- Floating Avatar -->
     <div class="relative flex-shrink-0 z-10 flex items-center justify-center h-32 w-24">
       <img id="heroAvatarImg" src="" alt="Avatar" class="h-28 w-auto object-contain avatar-float transition-all duration-300" style="display:none;">
       <div id="avatarFallback" class="h-28 w-24 flex items-center justify-center bg-slate-50 rounded-2xl border border-slate-100">
         <span class="material-symbols-outlined text-slate-300 text-[64px]">person</span>
       </div>
     </div>
-
+    
     <!-- Text & Identity Info -->
     <div class="flex-1 z-10 min-w-0">
       <div class="flex items-center justify-between gap-2 mb-1">
         <h2 id="userNameDisplay" class="font-headline font-black text-xl text-slate-900 leading-tight truncate">Warrior</h2>
-        <!-- Tier Level Badge (Clickable -> Opens Sub Modal) -->
+        <!-- Subscription Badge Button -->
         <button onclick="openSubModal()" id="heroTierBadgeBtn" class="flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[9px] font-black uppercase tracking-wider hover:bg-slate-200 transition-colors">
           <img id="heroTierBadgeImg" src="/images/badges/called.svg" class="w-3.5 h-3.5 object-contain" onerror="this.style.display='none'">
           <span id="heroTierBadgeName">FREE</span>
         </button>
       </div>
-
       <p id="journeyNameDisplay" class="font-headline font-extrabold text-gold text-xs uppercase tracking-wider">The Sower</p>
       <p id="avatarTitleDisplay" class="text-[10px] font-bold text-slate-400 uppercase mt-0.5">Stage 1</p>
-
+      
       <!-- Mythic Avatar Evolution Bar -->
       <div class="mt-3 space-y-1">
         <div class="flex justify-between items-center text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-          <span id="nextRankName">Next: The Sower S2</span>
-          <span id="mythicProgressText">0/2 Mythic</span>
+          <span id="nextRankName">Next Stage</span>
+          <span id="mythicProgressText">0/1 Mythic</span>
         </div>
         <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
           <div id="mythicProgressBar" class="h-full bg-gradient-to-r from-primary to-gold rounded-full transition-all duration-500" style="width: 0%"></div>
@@ -99,39 +103,38 @@
     </div>
   </section>
 
-  <!-- TROPHY WALL OR "EARN YOUR FIRST TROPHY" ONBOARDING -->
+  <!-- TROPHY TIERS DISPLAY -->
   <section id="trophySection">
-    <!-- State A: Has Trophies (Standard Wall) -->
     <div id="standardTrophyWall">
       <div class="flex justify-between items-center mb-3 px-1">
         <h3 class="font-headline font-bold text-lg text-slate-900">Trophy Tiers</h3>
         <a href="rewards.html" class="text-xs font-bold text-primary hover:underline">View Cabinet</a>
       </div>
       <div class="grid grid-cols-5 gap-2">
-        <div class="rounded-2xl p-3 text-center bg-common text-white shadow-sm">
+        <div class="rounded-2xl p-2.5 text-center bg-common text-white shadow-sm">
           <p class="text-[8px] font-black uppercase tracking-widest opacity-80">Common</p>
           <p id="tierCommon" class="font-headline font-black text-xl mt-1">0</p>
         </div>
-        <div class="rounded-2xl p-3 text-center bg-uncommon text-white shadow-sm">
+        <div class="rounded-2xl p-2.5 text-center bg-uncommon text-white shadow-sm">
           <p class="text-[8px] font-black uppercase tracking-widest opacity-80">Uncommon</p>
           <p id="tierUncommon" class="font-headline font-black text-xl mt-1">0</p>
         </div>
-        <div class="rounded-2xl p-3 text-center bg-rare text-white shadow-sm">
+        <div class="rounded-2xl p-2.5 text-center bg-rare text-white shadow-sm">
           <p class="text-[8px] font-black uppercase tracking-widest opacity-80">Rare</p>
           <p id="tierRare" class="font-headline font-black text-xl mt-1">0</p>
         </div>
-        <div class="rounded-2xl p-3 text-center bg-epic text-white shadow-sm">
+        <div class="rounded-2xl p-2.5 text-center bg-epic text-white shadow-sm">
           <p class="text-[8px] font-black uppercase tracking-widest opacity-80">Epic</p>
           <p id="tierEpic" class="font-headline font-black text-xl mt-1">0</p>
         </div>
-        <div class="rounded-2xl p-3 text-center bg-mythic text-white shadow-sm">
+        <div class="rounded-2xl p-2.5 text-center bg-mythic text-white shadow-sm">
           <p class="text-[8px] font-black uppercase tracking-widest opacity-80">Mythic</p>
           <p id="tierMythic" class="font-headline font-black text-xl mt-1">0</p>
         </div>
       </div>
     </div>
-
-    <!-- State B: 0 Trophies (Earn Your First Trophy Prompt) -->
+    
+    <!-- Empty State Prompt -->
     <div id="firstTrophyCard" class="hidden first-trophy-banner text-white rounded-3xl p-6 relative overflow-hidden shadow-lg">
       <div class="absolute -right-4 -bottom-4 opacity-10">
         <span class="material-symbols-outlined text-[140px]">emoji_events</span>
@@ -151,11 +154,21 @@
     </div>
   </section>
 
-  <!-- PERSONAL IMPACT -->
-  <section>
-    <div class="flex justify-between items-center mb-3 px-1">
-      <h3 class="font-headline font-bold text-lg text-slate-900">Personal Impact</h3>
+  <!-- 1. PERSONAL IMPACT -->
+  <section class="space-y-4">
+    <div class="flex justify-between items-center px-1">
+      <div>
+        <h3 class="font-headline font-bold text-lg text-slate-900 leading-tight">Personal Impact</h3>
+        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Your Reach & Outreach</p>
+      </div>
+      <!-- Timeframe Toggle -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-full border border-slate-200/60">
+        <button onclick="setTimeframe('all')" id="btnTfAll" class="toggle-btn active">All Time</button>
+        <button onclick="setTimeframe('week')" id="btnTfWeek" class="toggle-btn">This Week</button>
+      </div>
     </div>
+
+    <!-- Personal Metrics Grid -->
     <div class="grid grid-cols-3 gap-3">
       <div class="dash-card !p-4 text-center">
         <p id="statShares" class="font-headline font-black text-2xl text-slate-900">0</p>
@@ -182,101 +195,8 @@
         <p class="text-[9px] font-bold text-slate-400 uppercase mt-1">Streak</p>
       </div>
     </div>
-  </section>
 
-  <!-- GLOBAL PLATFORM REACH (WORLDWIDE SOCIAL DISTRIBUTION) -->
-  <section>
-    <div class="flex justify-between items-center mb-3 px-1">
-      <h3 class="font-headline font-bold text-lg text-slate-900">Global Platform Reach</h3>
-      <span id="topPlatformBadge" class="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 tracking-wider">Top: Facebook</span>
-    </div>
-    <div class="dash-card space-y-3">
-      <!-- Facebook -->
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-xl bg-[#1877f2]/10 text-[#1877f2] flex items-center justify-center font-bold text-xs">FB</div>
-        <div class="flex-1">
-          <div class="flex justify-between text-xs font-bold mb-1">
-            <span class="text-slate-700">Facebook</span>
-            <span id="platCountFB" class="text-slate-900">0</span>
-          </div>
-          <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div id="platBarFB" class="h-full bg-[#1877f2] rounded-full transition-all duration-500" style="width: 0%"></div>
-          </div>
-        </div>
-      </div>
-      <!-- WhatsApp -->
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-xl bg-[#25d366]/10 text-[#25d366] flex items-center justify-center font-bold text-xs">WA</div>
-        <div class="flex-1">
-          <div class="flex justify-between text-xs font-bold mb-1">
-            <span class="text-slate-700">WhatsApp</span>
-            <span id="platCountWA" class="text-slate-900">0</span>
-          </div>
-          <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div id="platBarWA" class="h-full bg-[#25d366] rounded-full transition-all duration-500" style="width: 0%"></div>
-          </div>
-        </div>
-      </div>
-      <!-- Instagram -->
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-xl bg-[#e4405f]/10 text-[#e4405f] flex items-center justify-center font-bold text-xs">IG</div>
-        <div class="flex-1">
-          <div class="flex justify-between text-xs font-bold mb-1">
-            <span class="text-slate-700">Instagram</span>
-            <span id="platCountIG" class="text-slate-900">0</span>
-          </div>
-          <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div id="platBarIG" class="h-full bg-[#e4405f] rounded-full transition-all duration-500" style="width: 0%"></div>
-          </div>
-        </div>
-      </div>
-      <!-- X / Twitter -->
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-xl bg-slate-900/10 text-slate-900 flex items-center justify-center font-bold text-xs">X</div>
-        <div class="flex-1">
-          <div class="flex justify-between text-xs font-bold mb-1">
-            <span class="text-slate-700">X (Twitter)</span>
-            <span id="platCountX" class="text-slate-900">0</span>
-          </div>
-          <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div id="platBarX" class="h-full bg-slate-900 rounded-full transition-all duration-500" style="width: 0%"></div>
-          </div>
-        </div>
-      </div>
-      <!-- TikTok & Shorts -->
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center font-bold text-xs">TT</div>
-        <div class="flex-1">
-          <div class="flex justify-between text-xs font-bold mb-1">
-            <span class="text-slate-700">TikTok & Shorts</span>
-            <span id="platCountTT" class="text-slate-900">0</span>
-          </div>
-          <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div id="platBarTT" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ACTIVE TERRITORY NETWORK (DYNAMIC FLAGS) -->
-  <section class="dash-card space-y-3">
-    <div class="flex justify-between items-center">
-      <div class="flex items-center gap-2">
-        <span class="material-symbols-outlined text-gold text-lg">public</span>
-        <h3 class="font-headline font-bold text-sm text-slate-900">Active Territory Network</h3>
-      </div>
-      <span id="territoryCountBadge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 Nations</span>
-    </div>
-    
-    <div id="countryPillsContainer" class="flex flex-wrap gap-2 pt-1">
-      <span class="text-xs text-slate-400 italic">Scanning active countries...</span>
-    </div>
-  </section>
-
-  <!-- YOUR KINGDOM INVESTMENT (INDIVIDUAL) -->
-  <section>
-    <h3 class="font-headline font-bold text-lg mb-3 px-1">Your Kingdom Investment</h3>
+    <!-- Your Kingdom Investment Card -->
     <div class="dash-card border-primary/20 relative overflow-hidden">
       <div class="absolute top-0 right-0 w-32 h-32 bg-gold/10 rounded-full blur-3xl pointer-events-none"></div>
       <div class="relative z-10">
@@ -292,17 +212,30 @@
           <div id="barGifts" class="h-full bg-gold transition-all duration-500" style="width: 50%"></div>
         </div>
         <div class="flex justify-between text-[10px] font-bold text-slate-400">
-          <span class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-primary"></div> Subs (<span id="statSubValue">$0</span>)</span>
-          <span class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-gold"></div> Direct Gifts (<span id="statDonations">$0</span>)</span>
+          <span class="flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-primary inline-block"></span> 
+            Subs (<span id="statSubValue">$0</span>)
+          </span>
+          <span class="flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-gold inline-block"></span> 
+            Direct Gifts (<span id="statDonations">$0</span>)
+          </span>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- GLOBAL IMPACT (WORLDWIDE OUTREACH - 100% REAL) -->
-  <section>
-    <h3 class="font-headline font-bold text-lg mb-3 px-1">Global Impact</h3>
-    <div class="grid grid-cols-3 gap-3 mb-4">
+  <!-- 2. GLOBAL IMPACT -->
+  <section class="space-y-4">
+    <div class="flex justify-between items-center px-1">
+      <div>
+        <h3 class="font-headline font-bold text-lg text-slate-900 leading-tight">Global Impact</h3>
+        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Worldwide Kingdom Reach</p>
+      </div>
+      <span class="material-symbols-outlined text-gold text-2xl">public</span>
+    </div>
+
+    <div class="grid grid-cols-3 gap-3">
       <div class="dash-card !p-3 text-center">
         <p id="globalShares" class="font-headline font-black text-xl text-slate-900">0</p>
         <p class="text-[8px] font-bold text-slate-400 uppercase mt-1">Scriptures Shared</p>
@@ -335,6 +268,36 @@
           <p id="globalImpressionsCount" class="font-headline font-bold text-lg text-slate-700">0</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 3. SOCIAL PLATFORMS DATA (DYNAMIC FROM PLATFORMS TABLE) -->
+  <section class="space-y-3">
+    <div class="flex justify-between items-center px-1">
+      <div>
+        <h3 class="font-headline font-bold text-lg text-slate-900 leading-tight">Global Platform Reach</h3>
+        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Social Channels Distribution</p>
+      </div>
+      <span id="topPlatformBadge" class="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 tracking-wider">Top: Social</span>
+    </div>
+
+    <div class="dash-card space-y-3.5" id="platformListContainer">
+      <div class="text-xs text-slate-400 text-center py-4">Scanning platform shares...</div>
+    </div>
+  </section>
+
+  <!-- 4. ACTIVE TERRITORY NETWORK (COUNTRIES & TERRITORIES) -->
+  <section class="dash-card space-y-3">
+    <div class="flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-gold text-lg">public</span>
+        <h3 class="font-headline font-bold text-sm text-slate-900">Active Territory Network</h3>
+      </div>
+      <span id="territoryCountBadge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 Nations</span>
+    </div>
+    
+    <div id="countryPillsContainer" class="flex flex-wrap gap-2 pt-1">
+      <span class="text-xs text-slate-400 italic">Scanning active countries...</span>
     </div>
   </section>
 
@@ -384,6 +347,17 @@ var supabaseClient = supabase.createClient(
 
 var currentUser = null;
 var userProfile = null;
+var currentTimeframe = 'all';
+
+// Cached raw data for instant timeframe toggling
+var cachedUserData = {
+  allShares: [],
+  recruitsAll: 0,
+  recruitsWeek: 0,
+  donationsAll: 0,
+  donationsWeek: 0,
+  subMonthlyPrice: 0
+};
 
 var tierMediaMap = {
   'called': '/images/badges/called.svg',
@@ -405,12 +379,9 @@ function formatMoney(amount) {
 function getCountryFlag(countryInput) {
   if (!countryInput) return '🌐';
   var clean = String(countryInput).trim().toUpperCase();
-
-  // If 2-letter ISO code
   if (clean.length === 2 && /^[A-Z]{2}$/.test(clean)) {
     return String.fromCodePoint(...[...clean].map(c => 0x1F1E6 - 65 + c.charCodeAt(0)));
   }
-
   var map = {
     'UNITED STATES': '🇺🇸', 'USA': '🇺🇸', 'US': '🇺🇸',
     'UNITED KINGDOM': '🇬🇧', 'UK': '🇬🇧', 'ENGLAND': '🇬🇧',
@@ -422,7 +393,6 @@ function getCountryFlag(countryInput) {
     'UGANDA': '🇺🇬', 'SINGAPORE': '🇸🇬', 'MALAYSIA': '🇲🇾',
     'IRELAND': '🇮🇪', 'ITALY': '🇮🇹', 'NETHERLANDS': '🇳🇱'
   };
-
   return map[clean] || '🌐';
 }
 
@@ -444,6 +414,13 @@ function openSubModal() {
   }, 10);
 }
 
+function setTimeframe(tf) {
+  currentTimeframe = tf;
+  document.getElementById('btnTfAll').classList.toggle('active', tf === 'all');
+  document.getElementById('btnTfWeek').classList.toggle('active', tf === 'week');
+  renderPersonalMetrics();
+}
+
 async function init() {
   var s = await supabaseClient.auth.getSession();
   if (!s.data.session) { window.location.href = 'login.html'; return; }
@@ -453,28 +430,41 @@ async function init() {
 
 async function loadUnifiedImpact() {
   try {
-    // 1. Parallel Database Fetch
+    var oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+    // 1. Parallel Fetching: Only fetch essential user & system configs
     var [
       profileRes,
       trophiesRes, thresholdsRes, utpRes,
       badgesRes, userBadgesRes,
       avatarsRes,
       subsRes, subTiersRes, mediaTiersRes,
-      sharesRes, donationsRes, profilesGlobalRes
+      userSharesRes,
+      recruitsAllRes, recruitsWeekRes,
+      userDonationsRes,
+      platformsRes,
+      globalSharesRes,
+      globalProfilesRes,
+      globalDonationsRes
     ] = await Promise.all([
       supabaseClient.from('profiles').select('*').eq('id', currentUser.id).single(),
       supabaseClient.from('trophy_definitions').select('*'),
       supabaseClient.from('trophy_thresholds').select('*').eq('is_active', true),
       supabaseClient.from('user_trophy_progress').select('*').eq('user_id', currentUser.id),
       supabaseClient.from('badge_definitions').select('*').eq('is_active', true),
-      supabaseClient.from('user_badges').select('*').eq('user_id', currentUser.id),
+      supabaseClient.from('user_badges').select('badge_id').eq('user_id', currentUser.id),
       supabaseClient.from('avatar_stages').select('*').order('stage_order', { ascending: true }),
-      supabaseClient.from('subscriptions').select('tier, status, plan').eq('user_id', currentUser.id).in('status', ['active', 'trialing']),
+      supabaseClient.from('subscriptions').select('tier, status, plan, price').eq('user_id', currentUser.id).in('status', ['active', 'trialing']),
       supabaseClient.from('subscription_tiers').select('*').eq('is_active', true).order('price', { ascending: true }),
       supabaseClient.from('media').select('*').eq('type', 'tier'),
-      supabaseClient.from('shares').select('platform, user_id'),
-      supabaseClient.from('donations').select('amount, status, user_id'),
-      supabaseClient.from('profiles').select('country')
+      supabaseClient.from('shares').select('id, platform, created_at').eq('user_id', currentUser.id),
+      supabaseClient.from('profiles').select('id', { count: 'exact', head: true }).eq('referred_by', currentUser.id),
+      supabaseClient.from('profiles').select('id', { count: 'exact', head: true }).eq('referred_by', currentUser.id).gte('created_at', oneWeekAgo),
+      supabaseClient.from('donations').select('amount, status, created_at').eq('user_id', currentUser.id),
+      supabaseClient.from('platforms').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+      supabaseClient.from('shares').select('platform'),
+      supabaseClient.from('profiles').select('country'),
+      supabaseClient.from('donations').select('amount').in('status', ['completed', 'succeeded', 'paid'])
     ]);
 
     userProfile = profileRes.data || {};
@@ -483,9 +473,7 @@ async function loadUnifiedImpact() {
     var utp = utpRes.data || [];
     var allAvatars = avatarsRes.data || [];
     var allSubTiers = subTiersRes.data || [];
-    var allShares = sharesRes.data || [];
-    var allDonations = donationsRes.data || [];
-    var allProfiles = profilesGlobalRes.data || [];
+    var activeSub = (subsRes.data || [])[0];
 
     // Build Tier Media Image Map
     (mediaTiersRes.data || []).forEach(m => {
@@ -493,15 +481,30 @@ async function loadUnifiedImpact() {
       if (key && m.url) tierMediaMap[key] = m.url;
     });
 
-    // Populate Sub Badge & Modal
-    var activeSub = (subsRes.data || [])[0];
-    renderSubscriptionTier(activeSub, allSubTiers);
+    // Determine actual subscription monthly price
+    var userTierName = (userProfile.subscription_tier || activeSub?.tier || activeSub?.plan || 'free').toLowerCase();
+    var matchedSubTier = allSubTiers.find(t => t.name.toLowerCase() === userTierName);
+    cachedUserData.subMonthlyPrice = activeSub?.price || (matchedSubTier ? matchedSubTier.price : (userTierName === 'free' ? 0 : 15));
 
-    // 2. Trophies Calculation (Unified with rewards.html)
-    var recruitsRes = await supabaseClient.from('profiles').select('id', { count: 'exact', head: true }).eq('referred_by', currentUser.id);
-    var recruitsCount = recruitsRes.count || 0;
-    var userSharesCount = allShares.filter(s => s.user_id === currentUser.id).length || (userProfile.total_shares || 0);
+    renderSubscriptionTier(activeSub, allSubTiers, userTierName);
 
+    // Cache user personal data for timeframe toggle
+    cachedUserData.allShares = userSharesRes.data || [];
+    cachedUserData.recruitsAll = recruitsAllRes.count || 0;
+    cachedUserData.recruitsWeek = recruitsWeekRes.count || 0;
+
+    var validDonations = (userDonationsRes.data || []).filter(d => {
+      var st = String(d.status || '').toLowerCase().trim();
+      return st === 'completed' || st === 'succeeded' || st === 'paid' || st === 'active';
+    });
+    cachedUserData.donationsAll = validDonations.reduce((sum, d) => sum + (parseFloat(d.amount) || 0), 0);
+    cachedUserData.donationsWeek = validDonations
+      .filter(d => d.created_at >= oneWeekAgo)
+      .reduce((sum, d) => sum + (parseFloat(d.amount) || 0), 0);
+
+    // Calculate Trophies
+    var recruitsCount = cachedUserData.recruitsAll;
+    var userSharesTotal = cachedUserData.allShares.length || (userProfile.total_shares || 0);
     var tierCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     var totalUnlockedTrophies = 0;
     var mythicCount = 0;
@@ -509,13 +512,13 @@ async function loadUnifiedImpact() {
     allTrophies.forEach(t => {
       var ths = allThresholds.filter(th => th.trophy_id === t.id).sort((a, b) => a.tier_id - b.tier_id);
       if (ths.length === 0) return;
-
       var dbProg = utp.find(p => p.trophy_id === t.id);
       var currentVal = dbProg ? (dbProg.current_progress || 0) : 0;
-
+      
+      // Auto-unlock rules
       if (t.name && t.name.toLowerCase() === 'sign up') currentVal = Math.max(currentVal, 1);
       if (t.name && t.name.toLowerCase() === 'recruiter') currentVal = Math.max(currentVal, recruitsCount);
-
+      
       var highestTier = null;
       for (var i = ths.length - 1; i >= 0; i--) {
         if (currentVal >= ths[i].threshold_value) {
@@ -523,7 +526,6 @@ async function loadUnifiedImpact() {
           break;
         }
       }
-
       if (highestTier) {
         tierCounts[highestTier.tier_id] = (tierCounts[highestTier.tier_id] || 0) + 1;
         totalUnlockedTrophies++;
@@ -531,7 +533,6 @@ async function loadUnifiedImpact() {
       }
     });
 
-    // Display Trophies or First Trophy Quickstart
     safeSetText('tierCommon', tierCounts[1]);
     safeSetText('tierUncommon', tierCounts[2]);
     safeSetText('tierRare', tierCounts[3]);
@@ -549,11 +550,18 @@ async function loadUnifiedImpact() {
       firstTrophyEl.classList.add('hidden');
     }
 
-    // 3. Avatar Progression
+    // Deduplicate Badges across profiles.badges JSON array and user_badges table
+    var badgeSet = new Set();
+    if (Array.isArray(userProfile.badges)) {
+      userProfile.badges.forEach(b => badgeSet.add(String(b)));
+    }
+    (userBadgesRes.data || []).forEach(b => badgeSet.add(String(b.badge_id)));
+    safeSetText('statBadges', badgeSet.size);
+
+    // Avatar Evolution
     var isFemale = (userProfile.gender || '').toLowerCase() === 'female';
     var currentAvatar = null;
     var nextAvatar = null;
-
     for (var a of allAvatars) {
       if ((a.mythic_required || 0) <= mythicCount) {
         currentAvatar = a;
@@ -595,86 +603,27 @@ async function loadUnifiedImpact() {
       document.getElementById('mythicProgressBar').style.width = '100%';
     }
 
-    // 4. Personal Stats
-    safeSetText('statShares', userSharesCount);
-    safeSetText('statRecruits', recruitsCount);
-    safeSetText('statPersonalReach', (userSharesCount * 45).toLocaleString());
-    safeSetText('statBadges', (userBadgesRes.data || []).length);
-    safeSetText('statStreak', (userProfile.current_streak || 0) + 'd');
+    // Render Personal Metrics (All Time vs This Week)
+    renderPersonalMetrics();
 
-    // 5. Kingdom Contributions (Real Verified Figures from donations table)
-    var verifiedUserDonations = 0;
-    var verifiedGlobalDonations = 0;
+    // Render Global Impact
+    var allGlobalShares = globalSharesRes.data || [];
+    var totalGlobalShares = allGlobalShares.length;
+    var allProfiles = globalProfilesRes.data || [];
+    var globalDonations = (globalDonationsRes.data || []).reduce((sum, d) => sum + (parseFloat(d.amount) || 0), 0);
 
-    allDonations.forEach(d => {
-      var st = String(d.status || '').toLowerCase().trim();
-      if (st === 'completed' || st === 'succeeded' || st === 'paid' || st === 'active') {
-        var val = parseFloat(d.amount) || 0;
-        verifiedGlobalDonations += val;
-        if (d.user_id === currentUser.id) {
-          verifiedUserDonations += val;
-        }
-      }
-    });
+    safeSetText('globalShares', totalGlobalShares.toLocaleString());
+    safeSetText('globalWarriors', allProfiles.length.toLocaleString());
+    safeSetText('globalRaisedTotal', formatMoney(globalDonations));
+    safeSetText('globalDonationsSum', formatMoney(globalDonations));
+    // Updated Souls reached formula: Global Shares x 15
+    safeSetText('globalImpressionsCount', (totalGlobalShares * 15).toLocaleString());
 
-    var userSubValue = (userProfile.subscription_tier && userProfile.subscription_tier.toLowerCase() !== 'free') ? 15 : 0;
-    var userTotalContrib = userSubValue + verifiedUserDonations;
+    // Render Social Platforms (Dynamically built from platforms table)
+    renderDynamicPlatforms(platformsRes.data || [], allGlobalShares);
 
-    safeSetText('statSubValue', formatMoney(userSubValue));
-    safeSetText('statDonations', formatMoney(verifiedUserDonations));
-    safeSetText('statTotalContrib', formatMoney(userTotalContrib));
-
-    var subPct = userTotalContrib > 0 ? (userSubValue / userTotalContrib) * 100 : 50;
-    var giftPct = userTotalContrib > 0 ? (verifiedUserDonations / userTotalContrib) * 100 : 50;
-    document.getElementById('barSubs').style.width = subPct + '%';
-    document.getElementById('barGifts').style.width = giftPct + '%';
-
-    // 6. Global Platform Breakdown (100% Real from public.shares)
-    var globalPlats = { facebook: 0, whatsapp: 0, instagram: 0, x: 0, tiktok: 0 };
-    allShares.forEach(s => {
-      var p = (s.platform || '').toLowerCase().trim();
-      if (p.includes('facebook') || p === 'fb') globalPlats.facebook++;
-      else if (p.includes('whatsapp') || p === 'wa') globalPlats.whatsapp++;
-      else if (p.includes('instagram') || p === 'ig') globalPlats.instagram++;
-      else if (p.includes('x') || p.includes('twitter')) globalPlats.x++;
-      else if (p.includes('tiktok') || p.includes('shorts') || p.includes('youtube')) globalPlats.tiktok++;
-    });
-
-    var fb = globalPlats.facebook;
-    var wa = globalPlats.whatsapp;
-    var ig = globalPlats.instagram;
-    var tw = globalPlats.x;
-    var tt = globalPlats.tiktok;
-
-    safeSetText('platCountFB', fb.toLocaleString());
-    safeSetText('platCountWA', wa.toLocaleString());
-    safeSetText('platCountIG', ig.toLocaleString());
-    safeSetText('platCountX', tw.toLocaleString());
-    safeSetText('platCountTT', tt.toLocaleString());
-
-    var maxPlat = Math.max(fb, wa, ig, tw, tt, 1);
-    document.getElementById('platBarFB').style.width = Math.round((fb / maxPlat) * 100) + '%';
-    document.getElementById('platBarWA').style.width = Math.round((wa / maxPlat) * 100) + '%';
-    document.getElementById('platBarIG').style.width = Math.round((ig / maxPlat) * 100) + '%';
-    document.getElementById('platBarX').style.width = Math.round((tw / maxPlat) * 100) + '%';
-    document.getElementById('platBarTT').style.width = Math.round((tt / maxPlat) * 100) + '%';
-
-    var map = { 'Facebook': fb, 'WhatsApp': wa, 'Instagram': ig, 'X': tw, 'TikTok': tt };
-    var topName = 'Facebook';
-    var topCount = -1;
-    for (var k in map) {
-      if (map[k] > topCount && map[k] > 0) {
-        topCount = map[k];
-        topName = k;
-      }
-    }
-    safeSetText('topPlatformBadge', topCount > 0 ? ('Top: ' + topName) : 'Top: Facebook');
-
-    // 7. Active Territory Network (Dynamic Country Flags)
-    var countryList = allProfiles
-      .map(p => (p.country || '').trim())
-      .filter(c => c.length > 0);
-
+    // Render Active Territory Network
+    var countryList = allProfiles.map(p => (p.country || '').trim()).filter(Boolean);
     var uniqueCountries = [...new Set(countryList)].sort();
     var nationsCount = Math.max(uniqueCountries.length, 1);
     safeSetText('territoryCountBadge', `${nationsCount} Nations`);
@@ -694,31 +643,119 @@ async function loadUnifiedImpact() {
       });
     }
 
-    // 8. Global Totals (Real Verified Figures)
-    var totalGlobalShares = allShares.length;
-    safeSetText('globalShares', totalGlobalShares.toLocaleString());
-    safeSetText('globalWarriors', allProfiles.length.toLocaleString());
-    safeSetText('globalRaisedTotal', formatMoney(verifiedGlobalDonations));
-    safeSetText('globalDonationsSum', formatMoney(verifiedGlobalDonations));
-    safeSetText('globalImpressionsCount', (totalGlobalShares * 45).toLocaleString());
-
   } catch (err) {
     console.error("Unified impact load error:", err);
   }
 }
 
-function renderSubscriptionTier(activeSub, allSubTiers) {
-  var currentTierKey = 'free';
-  if (userProfile && userProfile.subscription_tier) {
-    currentTierKey = userProfile.subscription_tier.toLowerCase();
-  } else if (activeSub && (activeSub.tier || activeSub.plan)) {
-    currentTierKey = (activeSub.tier || activeSub.plan).toLowerCase();
-  }
+function renderPersonalMetrics() {
+  var isWeek = currentTimeframe === 'week';
+  var oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
+  var personalShares = isWeek 
+    ? cachedUserData.allShares.filter(s => s.created_at >= oneWeekAgo).length
+    : cachedUserData.allShares.length;
+
+  var personalRecruits = isWeek ? cachedUserData.recruitsWeek : cachedUserData.recruitsAll;
+  var personalDonations = isWeek ? cachedUserData.donationsWeek : cachedUserData.donationsAll;
+
+  // Actual subscription investment contribution
+  var subContribution = cachedUserData.subMonthlyPrice;
+  var totalContrib = subContribution + personalDonations;
+
+  safeSetText('statShares', personalShares);
+  safeSetText('statRecruits', personalRecruits);
+  // Updated Est. Reach: Personal Shares x 15
+  safeSetText('statPersonalReach', (personalShares * 15).toLocaleString());
+  safeSetText('statStreak', (userProfile?.current_streak || 0) + 'd');
+
+  safeSetText('statSubValue', formatMoney(subContribution));
+  safeSetText('statDonations', formatMoney(personalDonations));
+  safeSetText('statTotalContrib', formatMoney(totalContrib));
+
+  var subPct = totalContrib > 0 ? (subContribution / totalContrib) * 100 : 50;
+  var giftPct = totalContrib > 0 ? (personalDonations / totalContrib) * 100 : 50;
+  document.getElementById('barSubs').style.width = subPct + '%';
+  document.getElementById('barGifts').style.width = giftPct + '%';
+}
+
+function renderDynamicPlatforms(dbPlatforms, allGlobalShares) {
+  var container = document.getElementById('platformListContainer');
+  if (!container) return;
+
+  // Fallback defaults if platforms table is empty
+  var platformDefs = (dbPlatforms && dbPlatforms.length > 0) ? dbPlatforms : [
+    { name: 'Facebook', slug: 'facebook', color: '#1877f2', code: 'FB' },
+    { name: 'WhatsApp', slug: 'whatsapp', color: '#25d366', code: 'WA' },
+    { name: 'Instagram', slug: 'instagram', color: '#e4405f', code: 'IG' },
+    { name: 'X (Twitter)', slug: 'x', color: '#0f172a', code: 'X' },
+    { name: 'TikTok & Shorts', slug: 'tiktok', color: '#f43f5e', code: 'TT' }
+  ];
+
+  // Count shares matching each platform
+  var counts = {};
+  var maxCount = 1;
+  var topName = platformDefs[0].name;
+  var topCount = -1;
+
+  platformDefs.forEach(p => {
+    var key = (p.slug || p.name).toLowerCase();
+    counts[key] = 0;
+  });
+
+  allGlobalShares.forEach(s => {
+    var raw = (s.platform || '').toLowerCase().trim();
+    for (var p of platformDefs) {
+      var slug = (p.slug || p.name).toLowerCase();
+      if (raw.includes(slug) || (slug === 'facebook' && raw === 'fb') || (slug === 'whatsapp' && raw === 'wa') || (slug === 'instagram' && raw === 'ig') || (slug === 'x' && (raw === 'twitter' || raw === 'tw'))) {
+        counts[slug] = (counts[slug] || 0) + 1;
+        break;
+      }
+    }
+  });
+
+  platformDefs.forEach(p => {
+    var slug = (p.slug || p.name).toLowerCase();
+    var cnt = counts[slug] || 0;
+    if (cnt > maxCount) maxCount = cnt;
+    if (cnt > topCount) {
+      topCount = cnt;
+      topName = p.name;
+    }
+  });
+
+  safeSetText('topPlatformBadge', topCount > 0 ? ('Top: ' + topName) : 'Top: ' + topName);
+
+  container.innerHTML = platformDefs.map(p => {
+    var slug = (p.slug || p.name).toLowerCase();
+    var count = counts[slug] || 0;
+    var pct = Math.round((count / maxCount) * 100);
+    var color = p.color || '#3d6285';
+    var shortCode = p.code || p.name.substring(0, 2).toUpperCase();
+
+    return `
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs" style="background-color: ${color}15; color: ${color};">
+          ${shortCode}
+        </div>
+        <div class="flex-1">
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-slate-700">${escapeHtml(p.name)}</span>
+            <span class="text-slate-900">${count.toLocaleString()}</span>
+          </div>
+          <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${color};"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderSubscriptionTier(activeSub, allSubTiers, currentTierKey) {
   var badgeUrl = tierMediaMap[currentTierKey] || tierMediaMap['free'];
   var imgEl = document.getElementById('heroTierBadgeImg');
   var nameEl = document.getElementById('heroTierBadgeName');
-
   if (imgEl) imgEl.src = badgeUrl;
   if (nameEl) nameEl.textContent = currentTierKey.toUpperCase();
 
@@ -731,7 +768,7 @@ function renderSubscriptionTier(activeSub, allSubTiers) {
       <div class="border border-slate-100 rounded-2xl p-4 flex items-center gap-4 ${isCurrent ? 'bg-primary/5 border-primary/20' : 'bg-white'}">
         <img src="${tImg}" class="w-12 h-12 object-contain" onerror="this.src='/images/badges/called.svg'">
         <div class="flex-1">
-          <h4 class="font-headline font-bold text-sm text-slate-900">${t.name}</h4>
+          <h4 class="font-headline font-bold text-sm text-slate-900">${escapeHtml(t.name)}</h4>
           <p class="text-xs text-slate-500">$${t.price} / ${t.billing_interval || 'mo'}</p>
         </div>
         ${isCurrent 
@@ -741,6 +778,11 @@ function renderSubscriptionTier(activeSub, allSubTiers) {
     `;
   });
   document.getElementById('subList').innerHTML = listHTML;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 }
 
 init();
