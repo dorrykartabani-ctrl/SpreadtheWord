@@ -47,36 +47,47 @@
     .pill:hover { border-color: #3d6285; }
     .pill.active { background: #3d6285; color: #ffffff; border-color: #3d6285; }
 
-    /* Canvas Container */
+    /* Canvas Container & Full-Bleed Scaling */
     .canvas-container {
       position: relative;
       touch-action: none;
       user-select: none;
       overflow: hidden;
       background: #0e0e0c;
+      width: 100%;
     }
     #previewCanvas {
       display: block;
       width: 100%;
       height: auto;
-      max-height: 40vh;
-      object-fit: contain;
       transition: aspect-ratio 0.25s ease;
     }
+    /* In Edit Mode, keep canvas comfortably sized so controls stay reachable */
+    .mode-edit #previewCanvas {
+      max-height: 54vh;
+      object-fit: contain;
+    }
     @media (min-width: 1024px) {
-      #previewCanvas { max-height: 52vh; }
+      .mode-edit #previewCanvas { max-height: 68vh; }
+    }
+    /* In Step 1 & Social Preview Mode, let the image fill edge-to-edge like a real social feed */
+    .mode-step1 #previewCanvas,
+    .mode-preview #previewCanvas {
+      max-height: none;
+      width: 100%;
+      height: auto;
     }
 
     /* Tabs */
-    .tab-btn { padding: 10px 14px; font-size: 12px; font-weight: 700; color: #5e6059; border-bottom: 2px solid transparent; transition: all 0.2s; }
-    .tab-btn.active { color: #3d6285; border-color: #3d6285; }
+    .tab-btn { padding: 11px 14px; font-size: 12px; font-weight: 700; color: #5e6059; border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .tab-btn.active { color: #3d6285; border-color: #3d6285; background: #ffffff; }
 
     /* Sliders */
     input[type=range] { -webkit-appearance: none; height: 5px; border-radius: 3px; background: #e3e3db; outline: none; }
-    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #3d6285; cursor: pointer; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #3d6285; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
 
     /* Color Swatch */
-    .color-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.15s; }
+    .color-swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.15s; }
     .color-swatch:hover { transform: scale(1.15); }
 
     /* Modals */
@@ -86,55 +97,89 @@
     .modal-sheet { background: #ffffff; width: 100%; max-width: 520px; border-radius: 24px 24px 0 0; max-height: 90vh; overflow-y: auto; transform: translateY(100%); transition: transform 0.25s cubic-bezier(0.16,1,0.3,1); }
     @media (min-width: 768px) { .modal-sheet { border-radius: 20px; transform: scale(0.96); } .modal-overlay.open .modal-sheet { transform: scale(1); } }
     .modal-overlay.open .modal-sheet { transform: translateY(0); }
+
+    /* Hide scrollbar for pill bar */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- HIDDEN NATIVE FILE INPUTS (ACCESSIBLE IN BOTH STEPS) -->
+  <input type="file" id="selfieCameraInput" accept="image/*" capture="user" class="hidden" onchange="handleDeviceMedia(event)">
+  <input type="file" id="phoneGalleryInput" accept="image/*,video/mp4,video/quicktime,video/webm" class="hidden" onchange="handleDeviceMedia(event)">
+
+  <!-- FLOATING FEEDBACK TOAST -->
+  <div id="studioToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-on-surface text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-300">
+    <span class="material-symbols-outlined text-[16px] text-emerald-400 filled">check_circle</span>
+    <span id="studioToastText">Background updated!</span>
+  </div>
+
   <!-- TOP APP BAR -->
   <header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-md border-b border-surface-c px-4 lg:px-8 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
-      <a href="index.html" class="w-8 h-8 rounded-lg bg-surface-low hover:bg-surface-c flex items-center justify-center text-on-surface">
+      <button onclick="handleBackButton()" class="w-8 h-8 rounded-lg bg-surface-low hover:bg-surface-c flex items-center justify-center text-on-surface transition-colors">
         <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-      </a>
+      </button>
       <div>
-        <h1 class="font-headline font-bold text-sm leading-tight">Word Studio</h1>
-        <p class="text-[10px] font-semibold text-on-surface-variant">Tap & drag to position quote</p>
+        <div class="flex items-center gap-2">
+          <h1 id="headerTitle" class="font-headline font-bold text-sm leading-tight">Today's Word</h1>
+          <span id="stepBadge" class="text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary">Step 1 of 2</span>
+        </div>
+        <p id="headerSubtitle" class="text-[10px] font-semibold text-on-surface-variant">Personalize with your camera or edit style</p>
       </div>
     </div>
-    <button onclick="openPlatformModal()" class="px-4 py-2 rounded-xl signature-gradient text-white font-headline font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition-transform">
-      <span class="material-symbols-outlined text-[16px]">share</span> Share
-    </button>
+
+    <!-- Right Header Controls -->
+    <div class="flex items-center gap-2">
+      <button onclick="openPlatformModal()" class="px-4 py-2 rounded-xl signature-gradient text-white font-headline font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition-transform">
+        <span class="material-symbols-outlined text-[16px]">share</span> Share
+      </button>
+    </div>
   </header>
 
-  <!-- MAIN TWO-COLUMN WORKSPACE -->
-  <main class="flex-1 max-w-6xl w-full mx-auto p-3 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+  <!-- MAIN WORKSPACE -->
+  <main id="mainWorkspace" class="flex-1 max-w-6xl w-full mx-auto p-3 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     
-    <!-- LEFT: NATIVE PLATFORM PREVIEW MOCKUP -->
-    <div class="lg:col-span-7 sticky top-14 z-30 lg:top-20 bg-surface/95 lg:bg-transparent pb-2 lg:pb-0">
+    <!-- LEFT / CENTER STAGE: THE ARTWORK & SOCIAL PREVIEW -->
+    <div id="canvasStageColumn" class="lg:col-span-12 w-full max-w-md mx-auto transition-all duration-300 mode-step1">
       
-      <!-- 1. PLATFORM SELECTOR BAR -->
-      <div class="w-full max-w-md mx-auto mb-2 flex items-center justify-between">
-        <span id="platformLabel" class="text-[10px] font-extrabold uppercase tracking-wider text-primary font-headline flex items-center gap-1">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Facebook Feed (4:5)
-        </span>
-        <button onclick="resetPosition()" class="text-[10px] font-bold text-outline hover:text-primary flex items-center gap-0.5">
-          <span class="material-symbols-outlined text-[13px]">restart_alt</span> Center Text
-        </button>
-      </div>
-      <div class="w-full max-w-md mx-auto overflow-x-auto pb-1.5 flex gap-1.5 no-scrollbar mb-2" id="platformRatioBar">
-        <button onclick="setPlatformRatio('facebook')" id="btn-rat-facebook" class="pill active">Facebook</button>
-        <button onclick="setPlatformRatio('instagram')" id="btn-rat-instagram" class="pill">Instagram</button>
-        <button onclick="setPlatformRatio('tiktok')" id="btn-rat-tiktok" class="pill">TikTok</button>
-        <button onclick="setPlatformRatio('youtube')" id="btn-rat-youtube" class="pill">Shorts</button>
-        <button onclick="setPlatformRatio('whatsapp')" id="btn-rat-whatsapp" class="pill">Square</button>
-        <button onclick="setPlatformRatio('twitter')" id="btn-rat-twitter" class="pill">X (16:9)</button>
+      <!-- STEP 2 ONLY: VIEW MODE SWITCHER (EDIT CANVAS vs SOCIAL PREVIEW) -->
+      <div id="step2TopControls" class="hidden mb-3 space-y-2.5">
+        <!-- Segmented Toggle -->
+        <div class="bg-surface-c p-1 rounded-xl grid grid-cols-2 gap-1">
+          <button onclick="setStudioViewMode('edit')" id="btnModeEdit" class="py-2 rounded-lg font-headline font-bold text-xs flex items-center justify-center gap-1.5 bg-white text-primary shadow-sm transition-all">
+            <span class="material-symbols-outlined text-[16px]">tune</span> Edit Canvas
+          </button>
+          <button onclick="setStudioViewMode('preview')" id="btnModePreview" class="py-2 rounded-lg font-headline font-bold text-xs flex items-center justify-center gap-1.5 text-on-surface-variant hover:text-on-surface transition-all">
+            <span class="material-symbols-outlined text-[16px]">visibility</span> Social Preview
+          </button>
+        </div>
+
+        <!-- Platform / Format Selector Bar -->
+        <div class="flex items-center justify-between px-1">
+          <span id="platformLabel" class="text-[10px] font-extrabold uppercase tracking-wider text-primary font-headline flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> Facebook Feed (4:5)
+          </span>
+          <button onclick="resetPosition()" id="centerTextBtn" class="text-[10px] font-bold text-outline hover:text-primary flex items-center gap-0.5">
+            <span class="material-symbols-outlined text-[13px]">restart_alt</span> Center Text
+          </button>
+        </div>
+        <div class="overflow-x-auto pb-1 flex gap-1.5 no-scrollbar" id="platformRatioBar">
+          <button onclick="setPlatformRatio('facebook')" id="btn-rat-facebook" class="pill active">Facebook (4:5)</button>
+          <button onclick="setPlatformRatio('instagram')" id="btn-rat-instagram" class="pill">Instagram (4:5)</button>
+          <button onclick="setPlatformRatio('tiktok')" id="btn-rat-tiktok" class="pill">TikTok (9:16)</button>
+          <button onclick="setPlatformRatio('youtube')" id="btn-rat-youtube" class="pill">Shorts (9:16)</button>
+          <button onclick="setPlatformRatio('whatsapp')" id="btn-rat-whatsapp" class="pill">Square (1:1)</button>
+          <button onclick="setPlatformRatio('twitter')" id="btn-rat-twitter" class="pill">X (16:9)</button>
+        </div>
       </div>
 
-      <!-- 2. AUTHENTIC SOCIAL FEED MOCKUP CARD -->
-      <div id="socialMockupCard" class="w-full max-w-md mx-auto bg-white rounded-2xl border border-surface-c shadow-md overflow-hidden transition-all">
+      <!-- THE CARD FRAME (CLEAN IN STEP 1 & EDIT MODE / FULL SOCIAL CARD IN PREVIEW MODE) -->
+      <div id="socialMockupCard" class="w-full mx-auto bg-white rounded-2xl border border-surface-c shadow-md overflow-hidden transition-all duration-300">
         
-        <!-- HEADER (FACEBOOK / INSTAGRAM / TWITTER) -->
-        <div id="mockupHeader" class="p-3 flex items-center justify-between border-b border-slate-100">
+        <!-- SOCIAL HEADER (VISIBLE ONLY IN SOCIAL PREVIEW MODE) -->
+        <div id="mockupHeader" class="hidden p-3 flex items-center justify-between border-b border-slate-100">
           <div class="flex items-center gap-2.5">
             <div class="w-10 h-10 rounded-full signature-gradient text-white font-bold text-sm flex items-center justify-center flex-shrink-0 shadow-sm" id="mockupAvatar">
               GW
@@ -142,7 +187,6 @@
             <div>
               <div class="flex items-center gap-1 leading-tight">
                 <span class="font-bold text-xs text-slate-900" id="mockupAccountName">Go Spread The Word</span>
-                <!-- Verified Checkmark Icon -->
                 <svg class="w-3.5 h-3.5 text-[#1877f2] inline" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
                 </svg>
@@ -151,7 +195,6 @@
               <div class="flex items-center gap-1 text-[11px] text-slate-500 font-medium">
                 <span id="mockupTimestamp">Just now</span>
                 <span>•</span>
-                <!-- Globe Privacy Icon -->
                 <svg class="w-3 h-3 text-slate-400 inline" fill="currentColor" viewBox="0 0 16 16">
                   <path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0zm6.27 7H11.5a13.9 13.9 0 0 0-1.2-4.5A6.5 6.5 0 0 1 14.27 7zM8 1.5c.87 0 2.02 1.8 2.45 4.5H5.55C5.98 3.3 7.13 1.5 8 1.5zM1.73 7A6.5 6.5 0 0 1 5.7 2.5 13.9 13.9 0 0 0 4.5 7H1.73zM1.5 8c0 .35.03.68.08 1h3.04c-.08-.65-.12-1.32-.12-2 0-.68.04-1.35.12-2H1.58A6.47 6.47 0 0 0 1.5 8zm3.2 2h6.6c-.35 2.18-1.3 3.92-2.3 4.5-.4-.24-.8-.67-1.15-1.25A11.3 11.3 0 0 1 8 11.5c-.32 0-.64.06-.95.18-.35.58-.75 1.01-1.15 1.25-1-.58-1.95-2.32-2.3-4.5z"/>
                 </svg>
@@ -159,22 +202,26 @@
             </div>
           </div>
           <div class="flex items-center gap-2 text-slate-400">
-            <span class="material-symbols-outlined text-[18px] cursor-pointer hover:text-slate-600">more_horiz</span>
-            <span class="material-symbols-outlined text-[18px] cursor-pointer hover:text-slate-600">close</span>
+            <span class="material-symbols-outlined text-[18px]">more_horiz</span>
           </div>
         </div>
 
-        <!-- TOP CAPTION BOX (ABOVE IMAGE ON FACEBOOK & TWITTER) -->
-        <div id="mockupTopCaption" class="px-3.5 py-2.5 text-xs text-slate-800 leading-relaxed font-normal">
+        <!-- TOP CAPTION BOX (ABOVE IMAGE ON FACEBOOK & X IN PREVIEW MODE) -->
+        <div id="mockupTopCaption" class="hidden px-3.5 py-2.5 text-xs text-slate-800 leading-relaxed font-normal">
           <div id="topCaptionContent"></div>
         </div>
 
-        <!-- CANVAS PREVIEW (THE POSTED IMAGE/VIDEO) -->
-        <div class="canvas-container relative">
+        <!-- CANVAS PREVIEW (THE ACTUAL IMAGE/VIDEO) -->
+        <div class="canvas-container relative group">
           <canvas id="previewCanvas" width="1080" height="1350"></canvas>
           
-          <!-- TIKTOK / SHORTS OVERLAY ICONS -->
-          <div id="reelsOverlay" class="hidden absolute inset-y-0 right-2 flex flex-col justify-end items-center pb-6 gap-3 z-20 pointer-events-none">
+          <!-- DRAG HINT BADGE (SHOWN ONLY IN STEP 2 EDIT MODE) -->
+          <div id="dragHintBadge" class="hidden absolute top-3 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1.5 pointer-events-none shadow-sm">
+            <span class="material-symbols-outlined text-[14px]">drag_pan</span> Drag quote to reposition
+          </div>
+
+          <!-- TIKTOK / SHORTS OVERLAY ICONS (SHOWN IN 9:16 PREVIEW MODE) -->
+          <div id="reelsOverlay" class="hidden absolute inset-y-0 right-2.5 flex flex-col justify-end items-center pb-8 gap-3 z-20 pointer-events-none">
             <div class="w-9 h-9 rounded-full bg-slate-900/80 border border-white/20 flex items-center justify-center text-white"><span class="material-symbols-outlined text-[18px] filled text-red-500">favorite</span></div>
             <span class="text-[10px] text-white font-bold drop-shadow">12.4K</span>
             <div class="w-9 h-9 rounded-full bg-slate-900/80 border border-white/20 flex items-center justify-center text-white"><span class="material-symbols-outlined text-[18px]">chat_bubble</span></div>
@@ -185,14 +232,14 @@
           </div>
         </div>
 
-        <!-- BOTTOM CAPTION BOX (BELOW IMAGE ON INSTAGRAM & REELS) -->
+        <!-- BOTTOM CAPTION BOX (BELOW IMAGE ON INSTAGRAM & TIKTOK IN PREVIEW MODE) -->
         <div id="mockupBottomCaption" class="hidden px-3.5 py-2.5 text-xs text-slate-800 leading-relaxed font-normal border-t border-slate-100">
           <span class="font-bold text-slate-900 mr-1.5" id="mockupBottomAuthor">gospreadtheword</span>
           <span id="bottomCaptionContent"></span>
         </div>
 
-        <!-- AUTHENTIC ENGAGEMENT FOOTER (FACEBOOK STYLE) -->
-        <div id="mockupEngagementBar" class="p-2.5 border-t border-slate-100 bg-slate-50/50">
+        <!-- AUTHENTIC ENGAGEMENT FOOTER (VISIBLE IN PREVIEW MODE) -->
+        <div id="mockupEngagementBar" class="hidden p-2.5 border-t border-slate-100 bg-slate-50/50">
           <div class="flex items-center justify-between text-[11px] text-slate-500 pb-2 border-b border-slate-200/80">
             <div class="flex items-center gap-1.5">
               <span class="flex -space-x-1">
@@ -219,63 +266,138 @@
         </div>
       </div>
 
-      <!-- 3. QUICK HASHTAG MANAGER DIRECTLY BELOW -->
-      <div class="w-full max-w-md mx-auto mt-2.5 bg-surface-card border border-surface-c rounded-2xl p-3 shadow-sm">
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-outline">Post Hashtags (Tap × to remove)</span>
-          <span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Auto-copies on share</span>
+      <!-- ════════════════════════════════════════════════════════════════ -->
+      <!-- STEP 1 HERO CTA BOX (CAMERA vs EDIT) - SHOWN ON INITIAL LANDING -->
+      <!-- ════════════════════════════════════════════════════════════════ -->
+      <div id="step1Actions" class="mt-4 bg-surface-card border border-surface-c rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="text-center">
+          <h2 class="font-headline font-extrabold text-sm text-on-surface">How would you like to personalize this Word?</h2>
+          <p class="text-[11px] text-on-surface-variant mt-0.5">Add your own photo/selfie as the background, or customize the quote directly.</p>
         </div>
-        <div id="belowCanvasHashtags" class="flex flex-wrap gap-1 mb-2"></div>
-        <div class="flex gap-1.5">
-          <input type="text" id="quickTagInput" placeholder="Add hashtag (e.g. #Grace)" onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickTag();}" class="flex-1 bg-surface-low border border-surface-c rounded-xl px-3 py-1.5 text-xs outline-none focus:border-primary">
-          <button onclick="addQuickTag()" class="px-3 bg-primary text-white font-bold text-xs rounded-xl hover:opacity-90">Add</button>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <!-- CTA 1: CAMERA / PHOTO -->
+          <button onclick="openCameraChoiceModal()" class="py-3.5 px-4 rounded-xl signature-gradient text-white font-headline font-bold text-xs shadow-md flex items-center justify-center gap-2 active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[20px]">photo_camera</span>
+            <span>Use Camera / Photo</span>
+          </button>
+
+          <!-- CTA 2: EDIT STUDIO -->
+          <button onclick="goToStep(2)" class="py-3.5 px-4 rounded-xl bg-surface-low hover:bg-surface-c border border-surface-high text-on-surface font-headline font-bold text-xs flex items-center justify-center gap-2 active:scale-95 transition-all">
+            <span class="material-symbols-outlined text-[20px] text-primary">edit_square</span>
+            <span>Edit Quote & Style</span>
+          </button>
+        </div>
+
+        <div class="pt-1 text-center">
+          <button onclick="openPlatformModal()" class="text-[11px] font-bold text-outline hover:text-primary inline-flex items-center gap-1">
+            <span>Love it as-is? Share immediately</span>
+            <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+          </button>
         </div>
       </div>
+
     </div>
 
-    <!-- RIGHT: SCROLLABLE TOOLBOX -->
-    <div class="lg:col-span-5 bg-surface-card border border-surface-c rounded-2xl shadow-sm overflow-hidden">
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- RIGHT COLUMN: STEP 2 STUDIO TOOLBOX (HIDDEN IN STEP 1)           -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div id="studioToolbox" class="hidden lg:col-span-5 bg-surface-card border border-surface-c rounded-2xl shadow-sm overflow-hidden lg:sticky lg:top-20">
       
       <!-- TOOLBAR TABS -->
-      <div class="flex border-b border-surface-c bg-surface-low px-1">
-        <button onclick="switchTab('photo')" id="tab-btn-photo" class="tab-btn active flex-1 text-center">📸 Background</button>
-        <button onclick="switchTab('font')" id="tab-btn-font" class="tab-btn flex-1 text-center">✏️ Text & Font</button>
-        <button onclick="switchTab('caption')" id="tab-btn-caption" class="tab-btn flex-1 text-center">💬 Reflection</button>
+      <div class="flex border-b border-surface-c bg-surface-low">
+        <button onclick="switchTab('font')" id="tab-btn-font" class="tab-btn active flex-1 text-center">✏️ Text & Style</button>
+        <button onclick="switchTab('photo')" id="tab-btn-photo" class="tab-btn flex-1 text-center">🖼️ Background</button>
+        <button onclick="switchTab('caption')" id="tab-btn-caption" class="tab-btn flex-1 text-center">💬 Caption & Tags</button>
       </div>
-      <div class="p-4 space-y-4">
+
+      <div class="p-4 space-y-5">
         
-        <!-- ═════════ TAB 1: BACKGROUND / SELFIE ═════════ -->
-        <div id="tab-photo" class="space-y-4">
-          <!-- Selfie & Camera Upload Buttons -->
+        <!-- ═════════ TAB 1: TEXT & TYPOGRAPHY (DEFAULT IN STEP 2) ═════════ -->
+        <div id="tab-font" class="space-y-4">
+          <!-- Font Style -->
           <div>
-            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Personalize with Your Photo</label>
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Font Family</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="setFontFamily('serif')" id="f-serif" class="pill active justify-center font-serif text-xs py-2.5">Serif (Lora)</button>
+              <button onclick="setFontFamily('hand')" id="f-hand" class="pill justify-center font-hand text-sm py-2.5">Handwritten (Caveat)</button>
+              <button onclick="setFontFamily('classic')" id="f-classic" class="pill justify-center font-classic text-xs py-2.5">Classic (Cinzel)</button>
+              <button onclick="setFontFamily('sans')" id="f-sans" class="pill justify-center font-headline font-bold text-xs py-2.5">Modern (Sans)</button>
+            </div>
+          </div>
+
+          <!-- Font Size Slider -->
+          <div class="pt-2 border-t border-surface-c">
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-outline uppercase text-[10px] tracking-wider">Quote Text Size</span>
+              <span id="fontSizeVal" class="text-primary font-headline">56px</span>
+            </div>
+            <input type="range" id="sizeSlider" min="30" max="95" value="56" oninput="handleSizeChange(this.value)" class="w-full">
+          </div>
+
+          <!-- Font Color Palette -->
+          <div class="pt-2 border-t border-surface-c">
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Text Color</label>
+            <div class="flex items-center gap-2.5">
+              <div onclick="setTextColor('#ffffff')" class="color-swatch bg-[#ffffff]" title="Pure White"></div>
+              <div onclick="setTextColor('#fdf8e2')" class="color-swatch bg-[#fdf8e2]" title="Warm Cream"></div>
+              <div onclick="setTextColor('#f6c358')" class="color-swatch bg-[#f6c358]" title="Gold"></div>
+              <div onclick="setTextColor('#b0d5fe')" class="color-swatch bg-[#b0d5fe]" title="Soft Blue"></div>
+              <div onclick="setTextColor('#fda4af')" class="color-swatch bg-[#fda4af]" title="Rose"></div>
+              <label class="w-7 h-7 rounded-full border border-dashed border-outline flex items-center justify-center cursor-pointer hover:border-primary relative overflow-hidden" title="Pick Custom Color">
+                <span class="material-symbols-outlined text-[14px] text-outline">colorize</span>
+                <input type="color" id="customTextColor" onchange="setTextColor(this.value)" class="opacity-0 absolute inset-0 cursor-pointer">
+              </label>
+            </div>
+          </div>
+
+          <!-- Alignment & Position Reset -->
+          <div class="pt-2 border-t border-surface-c">
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline">Alignment & Placement</label>
+              <button onclick="resetPosition()" class="text-[11px] font-bold text-primary hover:underline flex items-center gap-0.5">
+                <span class="material-symbols-outlined text-[14px]">filter_center_focus</span> Re-center Quote
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="setTextAlignment('left')" id="al-left" class="pill justify-center py-2"><span class="material-symbols-outlined text-[16px]">format_align_left</span> Left</button>
+              <button onclick="setTextAlignment('center')" id="al-center" class="pill active justify-center py-2"><span class="material-symbols-outlined text-[16px]">format_align_center</span> Center</button>
+              <button onclick="setTextAlignment('right')" id="al-right" class="pill justify-center py-2"><span class="material-symbols-outlined text-[16px]">format_align_right</span> Right</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═════════ TAB 2: BACKGROUND & MEDIA ═════════ -->
+        <div id="tab-photo" class="hidden space-y-4">
+          <!-- Overlay Dimmer Slider (First for quick legibility adjustments) -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-outline uppercase text-[10px] tracking-wider">Background Dim (Text Legibility)</span>
+              <span id="dimVal" class="text-primary font-headline">40%</span>
+            </div>
+            <input type="range" id="dimSlider" min="0" max="85" value="40" oninput="handleDimChange(this.value)" class="w-full">
+          </div>
+
+          <!-- Replace Photo / Camera -->
+          <div class="pt-3 border-t border-surface-c">
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Change Background Media</label>
             <div class="grid grid-cols-2 gap-2">
               <button onclick="document.getElementById('selfieCameraInput').click()" class="p-3 rounded-xl border border-primary/20 bg-primary/5 hover:bg-primary/10 flex items-center justify-center gap-2 text-primary font-headline font-bold text-xs transition-colors">
                 <span class="material-symbols-outlined text-[18px]">photo_camera</span> Take Selfie
               </button>
               <button onclick="document.getElementById('phoneGalleryInput').click()" class="p-3 rounded-xl border border-surface-c bg-surface-low hover:bg-surface-c flex items-center justify-center gap-2 text-on-surface font-headline font-bold text-xs transition-colors">
-                <span class="material-symbols-outlined text-[18px]">add_photo_alternate</span> Photos / Video
+                <span class="material-symbols-outlined text-[18px]">add_photo_alternate</span> Upload Media
               </button>
             </div>
-            <!-- Hidden native file inputs -->
-            <input type="file" id="selfieCameraInput" accept="image/*" capture="user" class="hidden" onchange="handleDeviceMedia(event)">
-            <input type="file" id="phoneGalleryInput" accept="image/*,video/mp4,video/quicktime,video/webm" class="hidden" onchange="handleDeviceMedia(event)">
+            <button onclick="openMediaModal()" class="w-full mt-2 p-2.5 rounded-xl border border-surface-c bg-white hover:border-primary flex items-center justify-center gap-1.5 text-primary font-headline font-bold text-xs transition-colors">
+              <span class="material-symbols-outlined text-[16px]">photo_library</span> Browse GSTW Media Library
+            </button>
           </div>
 
-          <!-- Media Library Preset Picker -->
-          <div class="pt-2 border-t border-surface-c">
-            <div class="flex justify-between items-center mb-2">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-outline">Media Library</span>
-              <button onclick="openMediaModal()" class="text-xs font-bold text-primary flex items-center gap-0.5 hover:underline">
-                <span class="material-symbols-outlined text-[14px]">photo_library</span> Choose Background
-              </button>
-            </div>
-          </div>
-
-          <!-- Solid / Gradient Palette + Color Picker -->
-          <div class="pt-2 border-t border-surface-c">
-            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Solid Color Background</label>
-            <div class="flex items-center gap-2">
+          <!-- Solid Color Background -->
+          <div class="pt-3 border-t border-surface-c">
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Or Use Solid Color</label>
+            <div class="flex items-center gap-2.5">
               <div onclick="setSolidBg('#3d6285')" class="color-swatch bg-[#3d6285]"></div>
               <div onclick="setSolidBg('#14342b')" class="color-swatch bg-[#14342b]"></div>
               <div onclick="setSolidBg('#3b141a')" class="color-swatch bg-[#3b141a]"></div>
@@ -287,68 +409,15 @@
               </label>
             </div>
           </div>
-
-          <!-- Overlay Dimmer Slider -->
-          <div class="pt-2 border-t border-surface-c">
-            <div class="flex justify-between text-xs font-bold mb-1">
-              <span class="text-outline uppercase text-[10px] tracking-wider">Background Dim (Legibility)</span>
-              <span id="dimVal" class="text-primary font-headline">40%</span>
-            </div>
-            <input type="range" id="dimSlider" min="0" max="85" value="40" oninput="handleDimChange(this.value)" class="w-full">
-          </div>
         </div>
 
-        <!-- ═════════ TAB 2: TEXT & TYPOGRAPHY ═════════ -->
-        <div id="tab-font" class="hidden space-y-4">
-          <!-- Font Style -->
-          <div>
-            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Font Family</label>
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="setFontFamily('serif')" id="f-serif" class="pill active justify-center font-serif text-xs py-2">Serif (Lora)</button>
-              <button onclick="setFontFamily('hand')" id="f-hand" class="pill justify-center font-hand text-sm py-2">Handwritten (Caveat)</button>
-              <button onclick="setFontFamily('classic')" id="f-classic" class="pill justify-center font-classic text-xs py-2">Classic (Cinzel)</button>
-              <button onclick="setFontFamily('sans')" id="f-sans" class="pill justify-center font-headline font-bold text-xs py-2">Modern (Sans)</button>
-            </div>
-          </div>
-
-          <!-- Font Size Slider -->
-          <div>
-            <div class="flex justify-between text-xs font-bold mb-1">
-              <span class="text-outline uppercase text-[10px] tracking-wider">Font Size</span>
-              <span id="fontSizeVal" class="text-primary font-headline">56px</span>
-            </div>
-            <input type="range" id="sizeSlider" min="30" max="95" value="56" oninput="handleSizeChange(this.value)" class="w-full">
-          </div>
-
-          <!-- Font Color Palette -->
-          <div>
-            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Font Color</label>
-            <div class="flex items-center gap-2">
-              <div onclick="setTextColor('#ffffff')" class="color-swatch bg-[#ffffff]"></div>
-              <div onclick="setTextColor('#fdf8e2')" class="color-swatch bg-[#fdf8e2]" title="Cream"></div>
-              <div onclick="setTextColor('#f6c358')" class="color-swatch bg-[#f6c358]" title="Gold"></div>
-              <div onclick="setTextColor('#b0d5fe')" class="color-swatch bg-[#b0d5fe]" title="Soft Blue"></div>
-              <div onclick="setTextColor('#fda4af')" class="color-swatch bg-[#fda4af]" title="Rose"></div>
-              <label class="w-7 h-7 rounded-full border border-dashed border-outline flex items-center justify-center cursor-pointer hover:border-primary relative overflow-hidden" title="Pick Custom Color">
-                <span class="material-symbols-outlined text-[14px] text-outline">colorize</span>
-                <input type="color" id="customTextColor" onchange="setTextColor(this.value)" class="opacity-0 absolute inset-0 cursor-pointer">
-              </label>
-            </div>
-          </div>
-
-          <!-- Alignment -->
-          <div>
-            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-2">Text Align</label>
-            <div class="grid grid-cols-3 gap-2">
-              <button onclick="setTextAlignment('left')" id="al-left" class="pill justify-center py-1.5"><span class="material-symbols-outlined text-[16px]">format_align_left</span></button>
-              <button onclick="setTextAlignment('center')" id="al-center" class="pill active justify-center py-1.5"><span class="material-symbols-outlined text-[16px]">format_align_center</span></button>
-              <button onclick="setTextAlignment('right')" id="al-right" class="pill justify-center py-1.5"><span class="material-symbols-outlined text-[16px]">format_align_right</span></button>
-            </div>
-          </div>
-        </div>
-
-        <!-- ═════════ TAB 3: CAPTIONS & CONTEXT ═════════ -->
+        <!-- ═════════ TAB 3: CAPTION, CONTEXT & HASHTAGS (UNIFIED) ═════════ -->
         <div id="tab-caption" class="hidden space-y-4">
+          <div class="p-2.5 rounded-xl bg-primary/5 border border-primary/15 flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-on-surface">Want to see how your caption looks?</span>
+            <button onclick="setStudioViewMode('preview')" class="text-[11px] font-bold text-primary underline">Preview Post</button>
+          </div>
+
           <!-- Scripture Context -->
           <div id="contextBox" class="p-3 bg-surface-low border border-surface-c rounded-xl space-y-2">
             <div class="flex items-center justify-between">
@@ -356,7 +425,7 @@
                 <span class="material-symbols-outlined text-[14px]">menu_book</span> Scripture Meaning
               </span>
               <label class="flex items-center gap-1 text-[11px] font-semibold text-outline cursor-pointer">
-                <input type="checkbox" id="includeContextCheck" checked onchange="buildCaption()" class="accent-primary w-3.5 h-3.5"> Include
+                <input type="checkbox" id="includeContextCheck" checked onchange="buildCaption()" class="accent-primary w-3.5 h-3.5"> Include in post
               </label>
             </div>
             <p id="contextTextDisplay" class="text-xs text-on-surface-variant italic leading-relaxed"></p>
@@ -364,30 +433,82 @@
 
           <!-- Personal Thought -->
           <div>
-            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-1.5">Personal Reflection</label>
-            <textarea id="personalReflection" rows="2" placeholder="Write a reflection or personal message..." oninput="buildCaption()" class="w-full bg-surface-low border border-surface-c rounded-xl p-2.5 text-xs outline-none focus:border-primary resize-none"></textarea>
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-1.5">Your Personal Reflection</label>
+            <textarea id="personalReflection" rows="3" placeholder="Add your own thought or testimony to accompany this post..." oninput="buildCaption()" class="w-full bg-surface-low border border-surface-c rounded-xl p-2.5 text-xs outline-none focus:border-primary resize-none"></textarea>
           </div>
 
-          <!-- Tab 3 Hashtag Input -->
-          <div>
-            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-outline mb-1.5">Hashtags</label>
-            <div id="hashtagsList" class="flex flex-wrap gap-1 mb-2"></div>
+          <!-- Unified Hashtag Manager -->
+          <div class="pt-2 border-t border-surface-c">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[10px] font-extrabold uppercase tracking-wider text-outline">Post Hashtags</label>
+              <span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Auto-copies on share</span>
+            </div>
+            <div id="hashtagsList" class="flex flex-wrap gap-1.5 mb-2.5"></div>
             <div class="flex gap-2">
-              <input type="text" id="newHashtagInput" placeholder="Add tag (e.g. #Grace)" onkeydown="if(event.key==='Enter'){event.preventDefault();addTag();}" class="flex-1 bg-surface-low border border-surface-c rounded-xl px-3 py-1.5 text-xs outline-none focus:border-primary">
-              <button onclick="addTag()" class="px-3 bg-primary text-white font-bold text-xs rounded-xl">Add</button>
+              <input type="text" id="newHashtagInput" placeholder="Add hashtag (e.g. #Grace)" onkeydown="if(event.key==='Enter'){event.preventDefault();addTag();}" class="flex-1 bg-surface-low border border-surface-c rounded-xl px-3 py-2 text-xs outline-none focus:border-primary">
+              <button onclick="addTag()" class="px-4 bg-primary text-white font-bold text-xs rounded-xl hover:opacity-90">Add</button>
             </div>
           </div>
         </div>
+
       </div>
 
-      <!-- BOTTOM SHARE BUTTON -->
-      <div class="p-3 bg-surface-low border-t border-surface-c">
-        <button onclick="openPlatformModal()" class="w-full py-3 rounded-xl signature-gradient text-white font-headline font-bold text-xs shadow-md flex items-center justify-center gap-1.5 active:scale-98 transition-transform">
-          <span class="material-symbols-outlined text-[16px]">share</span> Share The Word
+      <!-- BOTTOM SHARE CTA INSIDE TOOLBOX -->
+      <div class="p-3.5 bg-surface-low border-t border-surface-c flex items-center gap-2">
+        <button onclick="openPlatformModal()" class="w-full py-3.5 rounded-xl signature-gradient text-white font-headline font-bold text-xs shadow-md flex items-center justify-center gap-1.5 active:scale-98 transition-transform">
+          <span class="material-symbols-outlined text-[18px]">share</span> Ready — Share The Word
         </button>
       </div>
     </div>
+
   </main>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 1 CAMERA / PHOTO CHOICE MODAL                               -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <div id="cameraChoiceModal" class="modal-overlay" onclick="if(event.target===this)closeCameraChoiceModal()">
+    <div class="modal-sheet p-5 space-y-4">
+      <div class="flex justify-between items-center border-b border-surface-c pb-3">
+        <div>
+          <h3 class="font-headline font-bold text-base text-on-surface">Personalize Background</h3>
+          <p class="text-[11px] text-on-surface-variant">Choose a photo or video to place behind today's Word</p>
+        </div>
+        <button onclick="closeCameraChoiceModal()" class="text-outline"><span class="material-symbols-outlined">close</span></button>
+      </div>
+
+      <div class="space-y-2.5">
+        <button onclick="triggerSelfieCapture()" class="w-full p-4 rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 flex items-center gap-3.5 text-left transition-all">
+          <div class="w-11 h-11 rounded-xl signature-gradient text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+            <span class="material-symbols-outlined text-[22px]">photo_camera</span>
+          </div>
+          <div>
+            <p class="font-headline font-bold text-sm text-on-surface">Take a Selfie / Photo</p>
+            <p class="text-[11px] text-on-surface-variant">Open your camera right now</p>
+          </div>
+        </button>
+
+        <button onclick="triggerGalleryUpload()" class="w-full p-4 rounded-2xl border border-surface-c bg-surface-low hover:border-primary flex items-center gap-3.5 text-left transition-all">
+          <div class="w-11 h-11 rounded-xl bg-white border border-surface-c text-primary flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-[22px]">add_photo_alternate</span>
+          </div>
+          <div>
+            <p class="font-headline font-bold text-sm text-on-surface">Upload Photo or Video</p>
+            <p class="text-[11px] text-on-surface-variant">Pick from your phone or computer gallery</p>
+          </div>
+        </button>
+
+        <button onclick="closeCameraChoiceModal(); openMediaModal();" class="w-full p-4 rounded-2xl border border-surface-c bg-white hover:border-primary flex items-center gap-3.5 text-left transition-all">
+          <div class="w-11 h-11 rounded-xl bg-surface-low text-on-surface flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-[22px]">photo_library</span>
+          </div>
+          <div>
+            <p class="font-headline font-bold text-sm text-on-surface">Browse Curated Backgrounds</p>
+            <p class="text-[11px] text-on-surface-variant">Choose from our scenic photos & videos</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- PLATFORM SHARE MODAL -->
   <div id="shareModal" class="modal-overlay" onclick="if(event.target===this)closePlatformModal()">
@@ -400,41 +521,35 @@
         <button onclick="closePlatformModal()" class="text-outline"><span class="material-symbols-outlined">close</span></button>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
-        <!-- Facebook -->
         <button onclick="postToPlatform('facebook')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
           <div class="w-9 h-9 rounded-lg bg-[#1877f2] text-white flex items-center justify-center font-bold text-xs">FB</div>
           <div><p class="font-headline font-bold text-xs">Facebook</p><p class="text-[10px] text-outline">Caption + Auto Photo</p></div>
         </button>
-        <!-- Instagram -->
         <button onclick="postToPlatform('instagram')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
           <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs">IG</div>
           <div><p class="font-headline font-bold text-xs">Instagram</p><p class="text-[10px] text-outline">Post / Reel (4:5)</p></div>
         </button>
-        <!-- TikTok -->
         <button onclick="postToPlatform('tiktok')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
           <div class="w-9 h-9 rounded-lg bg-black text-white flex items-center justify-center font-bold text-xs">TT</div>
           <div><p class="font-headline font-bold text-xs">TikTok</p><p class="text-[10px] text-outline">Story / Video (9:16)</p></div>
         </button>
-        <!-- YouTube Shorts -->
         <button onclick="postToPlatform('youtube')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
           <div class="w-9 h-9 rounded-lg bg-[#ff0000] text-white flex items-center justify-center font-bold text-xs">YT</div>
           <div><p class="font-headline font-bold text-xs">YouTube</p><p class="text-[10px] text-outline">Shorts (9:16)</p></div>
         </button>
-        <!-- WhatsApp -->
         <button onclick="postToPlatform('whatsapp')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
           <div class="w-9 h-9 rounded-lg bg-[#25d366] text-white flex items-center justify-center font-bold text-xs">WA</div>
           <div><p class="font-headline font-bold text-xs">WhatsApp</p><p class="text-[10px] text-outline">Status (1:1)</p></div>
         </button>
-        <!-- Save Image -->
         <button onclick="postToPlatform('download')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
           <div class="w-9 h-9 rounded-lg bg-surface-low text-primary flex items-center justify-center font-bold text-xs"><span class="material-symbols-outlined text-[18px]">download</span></div>
-          <div><p class="font-headline font-bold text-xs">Save Image</p><p class="text-[10px] text-outline">To Photos</p></div>
+          <div><p class="font-headline font-bold text-xs">Save Image</p><p class="text-[10px] text-outline">To Device</p></div>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- MEDIA PICKER MODAL (RESTRICTED TO BG & VIDEO ONLY) -->
+  <!-- MEDIA PICKER MODAL -->
   <div id="mediaModal" class="modal-overlay" onclick="if(event.target===this)closeMediaModal()">
     <div class="modal-sheet p-5 space-y-4 max-w-xl">
       <div class="flex justify-between items-center border-b border-surface-c pb-3">
@@ -462,7 +577,6 @@
         <h3 class="font-headline font-extrabold text-xl text-on-surface">Word Shared!</h3>
         <p class="text-xs text-on-surface-variant mt-1" id="successSub">Your seed has been planted 🌱</p>
       </div>
-      <!-- Generated Image Preview -->
       <div class="w-28 mx-auto aspect-[4/5] rounded-xl overflow-hidden border-2 border-surface-c shadow-sm bg-black">
         <img id="successImgThumb" src="" class="w-full h-full object-cover">
       </div>
@@ -487,7 +601,6 @@
       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5oeW1hZHV0dWhwamdraXVyaWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5OTI5NzgsImV4cCI6MjA5NTU2ODk3OH0.kC5Ytuoi8Sy97ZTSZ8lEWeH1rngcbeHSxobOMIQahkM'
     );
 
-    // Platform configs
     const PLATFORMS = {
       'facebook':  { name: 'Facebook',  ratio: '4/5', w: 1080, h: 1350, color: '#1877f2' },
       'instagram': { name: 'Instagram', ratio: '4/5', w: 1080, h: 1350, color: '#0095f6' },
@@ -498,7 +611,9 @@
       'download':  { name: 'Standard',  ratio: '4/5', w: 1080, h: 1350, color: '#3d6285' }
     };
 
-    // State
+    // App State
+    let currentStep = 1; // 1 = Landing Choose View, 2 = Full Studio
+    let studioViewMode = 'edit'; // 'edit' = pure canvas, 'preview' = social feed card
     let currentUser = null;
     let quoteData = { id: null, text: 'The Word is with you today.', source: 'GSTW', context: '' };
     let currentPlatform = 'facebook';
@@ -508,11 +623,10 @@
     let currentTextAlign = 'center';
     let currentDim = 0.40;
     
-    // Default hashtags that appear on every quote + quote-specific tags
     const DEFAULT_HASHTAGS = ['#SpreadTheWord', '#GreatCommission'];
     let currentHashtags = [...DEFAULT_HASHTAGS];
 
-    // Coordinates (normalized 0.0 to 1.0)
+    // Normalized Coordinates (0.0 to 1.0)
     let normX = 0.5, normY = 0.5;
 
     // Media background
@@ -546,11 +660,161 @@
       return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
     }
 
+    function showToast(msg) {
+      const toast = document.getElementById('studioToast');
+      document.getElementById('studioToastText').textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2800);
+    }
+
+    // ════════════════════════════════════════════
+    // STEP 1 <-> STEP 2 NAVIGATION & VIEW MODES
+    // ════════════════════════════════════════════
+    function goToStep(stepNumber) {
+      currentStep = stepNumber;
+      const stageCol = document.getElementById('canvasStageColumn');
+      const step1Actions = document.getElementById('step1Actions');
+      const step2TopControls = document.getElementById('step2TopControls');
+      const toolbox = document.getElementById('studioToolbox');
+      const dragBadge = document.getElementById('dragHintBadge');
+
+      if (stepNumber === 1) {
+        // Step 1: Centered hero image + 2 primary CTAs
+        document.getElementById('headerTitle').textContent = "Today's Word";
+        document.getElementById('stepBadge').textContent = "Step 1 of 2";
+        document.getElementById('headerSubtitle').textContent = "Personalize with your camera or edit style";
+
+        stageCol.className = "lg:col-span-12 w-full max-w-md mx-auto transition-all duration-300 mode-step1";
+        step1Actions.classList.remove('hidden');
+        step2TopControls.classList.add('hidden');
+        toolbox.classList.add('hidden');
+        dragBadge.classList.add('hidden');
+        hideSocialMockupChrome();
+      } else {
+        // Step 2: 2-Column Studio Workspace
+        document.getElementById('headerTitle').textContent = "Word Studio";
+        document.getElementById('stepBadge').textContent = "Step 2 of 2";
+        document.getElementById('headerSubtitle').textContent = "Tap & drag quote on canvas to position";
+
+        stageCol.className = "lg:col-span-7 w-full max-w-lg mx-auto transition-all duration-300";
+        step1Actions.classList.add('hidden');
+        step2TopControls.classList.remove('hidden');
+        toolbox.classList.remove('hidden');
+        setStudioViewMode('edit');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      drawCanvas();
+    }
+
+    function handleBackButton() {
+      if (currentStep === 2) {
+        goToStep(1);
+      } else {
+        window.location.href = 'index.html';
+      }
+    }
+
+    function setStudioViewMode(mode) {
+      studioViewMode = mode;
+      const stageCol = document.getElementById('canvasStageColumn');
+      const btnEdit = document.getElementById('btnModeEdit');
+      const btnPreview = document.getElementById('btnModePreview');
+      const dragBadge = document.getElementById('dragHintBadge');
+      const card = document.getElementById('socialMockupCard');
+
+      stageCol.classList.remove('mode-step1', 'mode-edit', 'mode-preview');
+
+      if (mode === 'edit') {
+        stageCol.classList.add('mode-edit');
+        btnEdit.className = "py-2 rounded-lg font-headline font-bold text-xs flex items-center justify-center gap-1.5 bg-white text-primary shadow-sm transition-all";
+        btnPreview.className = "py-2 rounded-lg font-headline font-bold text-xs flex items-center justify-center gap-1.5 text-on-surface-variant hover:text-on-surface transition-all";
+        dragBadge.classList.remove('hidden');
+        card.className = "w-full mx-auto bg-white rounded-2xl border border-surface-c shadow-md overflow-hidden transition-all duration-300";
+        hideSocialMockupChrome();
+      } else {
+        stageCol.classList.add('mode-preview');
+        btnPreview.className = "py-2 rounded-lg font-headline font-bold text-xs flex items-center justify-center gap-1.5 bg-white text-primary shadow-sm transition-all";
+        btnEdit.className = "py-2 rounded-lg font-headline font-bold text-xs flex items-center justify-center gap-1.5 text-on-surface-variant hover:text-on-surface transition-all";
+        dragBadge.classList.add('hidden');
+        applySocialMockupChrome();
+      }
+      drawCanvas();
+    }
+
+    function hideSocialMockupChrome() {
+      document.getElementById('mockupHeader').classList.add('hidden');
+      document.getElementById('mockupTopCaption').classList.add('hidden');
+      document.getElementById('mockupBottomCaption').classList.add('hidden');
+      document.getElementById('mockupEngagementBar').classList.add('hidden');
+      document.getElementById('reelsOverlay').classList.add('hidden');
+    }
+
+    function applySocialMockupChrome() {
+      const topCap = document.getElementById('mockupTopCaption');
+      const bottomCap = document.getElementById('mockupBottomCaption');
+      const header = document.getElementById('mockupHeader');
+      const followBtn = document.getElementById('mockupFollowBtn');
+      const reelsOver = document.getElementById('reelsOverlay');
+      const engageBar = document.getElementById('mockupEngagementBar');
+      const card = document.getElementById('socialMockupCard');
+
+      // Constrain width to a vertical phone frame for 9:16 TikTok/Shorts so it looks authentic
+      if (currentPlatform === 'tiktok' || currentPlatform === 'youtube') {
+        card.className = "w-full max-w-[340px] mx-auto bg-black rounded-3xl border-4 border-slate-900 shadow-xl overflow-hidden transition-all duration-300";
+      } else {
+        card.className = "w-full mx-auto bg-white rounded-2xl border border-surface-c shadow-md overflow-hidden transition-all duration-300";
+      }
+
+      if (currentPlatform === 'facebook' || currentPlatform === 'twitter') {
+        topCap.classList.remove('hidden');
+        bottomCap.classList.add('hidden');
+        header.classList.remove('hidden');
+        followBtn.classList.remove('hidden');
+        reelsOver.classList.add('hidden');
+        engageBar.classList.remove('hidden');
+      } else if (currentPlatform === 'instagram') {
+        topCap.classList.add('hidden');
+        bottomCap.classList.remove('hidden');
+        header.classList.remove('hidden');
+        followBtn.classList.add('hidden');
+        reelsOver.classList.add('hidden');
+        engageBar.classList.remove('hidden');
+      } else if (currentPlatform === 'tiktok' || currentPlatform === 'youtube') {
+        topCap.classList.add('hidden');
+        bottomCap.classList.remove('hidden');
+        bottomCap.className = "px-3.5 py-3 text-xs text-white bg-slate-900 leading-relaxed font-normal";
+        header.classList.add('hidden');
+        reelsOver.classList.remove('hidden');
+        engageBar.classList.add('hidden');
+        return;
+      } else {
+        topCap.classList.remove('hidden');
+        bottomCap.classList.add('hidden');
+        header.classList.remove('hidden');
+        reelsOver.classList.add('hidden');
+        engageBar.classList.remove('hidden');
+      }
+      bottomCap.className = bottomCap.classList.contains('hidden')
+        ? "hidden px-3.5 py-2.5 text-xs text-slate-800 leading-relaxed font-normal border-t border-slate-100"
+        : "px-3.5 py-2.5 text-xs text-slate-800 leading-relaxed font-normal border-t border-slate-100";
+    }
+
+    // Camera Choice Modal Helpers
+    function openCameraChoiceModal() { document.getElementById('cameraChoiceModal').classList.add('open'); }
+    function closeCameraChoiceModal() { document.getElementById('cameraChoiceModal').classList.remove('open'); }
+    function triggerSelfieCapture() {
+      closeCameraChoiceModal();
+      document.getElementById('selfieCameraInput').click();
+    }
+    function triggerGalleryUpload() {
+      closeCameraChoiceModal();
+      document.getElementById('phoneGalleryInput').click();
+    }
+
     // ════════════════════════════════════════════
     // INITIALIZATION & DIRECT DB FETCH
     // ════════════════════════════════════════════
     async function init() {
-      // 1. Auth check
       const { data: session } = await supabaseClient.auth.getSession();
       if (session?.session) {
         currentUser = session.session.user;
@@ -565,21 +829,19 @@
         }
       }
 
-      // 2. Fetch Quote by ID
       const urlParams = new URLSearchParams(window.location.search);
       const qId = urlParams.get('id') || sessionStorage.getItem('gstw_selected_quote_id') || sessionStorage.getItem('gstw_quote_id');
       let query = supabaseClient.from('quotes').select('*');
       if (qId) query = query.eq('id', qId);
       else query = query.eq('status', 'live').order('published_at', { ascending: false });
-
       const { data } = await query.limit(1).single();
+
       if (data) {
         quoteData.id = data.id;
         quoteData.text = data.text;
         quoteData.source = data.source || 'GSTW';
         quoteData.context = data.context || '';
 
-        // Display context in Tab 3
         if (data.context) {
           document.getElementById('contextTextDisplay').textContent = `"${data.context}"`;
           document.getElementById('contextBox').classList.remove('hidden');
@@ -587,18 +849,15 @@
           document.getElementById('contextBox').classList.add('hidden');
         }
 
-        // Parse and merge hashtags from Admin (quotes.html)
         let adminTags = [];
         if (Array.isArray(data.hashtags)) {
           adminTags = data.hashtags;
         } else if (typeof data.hashtags === 'string' && data.hashtags) {
           adminTags = data.hashtags.split(/[\s,]+/);
         }
-
         const formattedAdminTags = adminTags.map(cleanHashtag).filter(Boolean);
         currentHashtags = [...new Set([...DEFAULT_HASHTAGS, ...formattedAdminTags])];
 
-        // Load background
         if (data.background_url) {
           loadBackgroundMedia(data.background_url);
         } else {
@@ -608,16 +867,16 @@
         loadBackgroundMedia('/images/default-hero.jpg');
       }
 
-      // Setup platform & canvas
       setPlatformRatio(currentPlatform);
       renderHashtagsList();
       buildCaption();
       setupCanvasInteractions();
       runRenderLoop();
+      goToStep(1);
     }
 
     // ════════════════════════════════════════════
-    // PLATFORM ADAPTIVE MOCKUP & RATIO
+    // PLATFORM RATIO & ADAPTIVE MOCKUP
     // ════════════════════════════════════════════
     function setPlatformRatio(platformKey) {
       currentPlatform = PLATFORMS[platformKey] ? platformKey : 'facebook';
@@ -629,47 +888,13 @@
       document.getElementById('platformLabel').innerHTML = `
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> ${config.name} (${config.ratio})
       `;
-
       document.querySelectorAll('#platformRatioBar .pill').forEach(btn => btn.classList.remove('active'));
       document.getElementById('btn-rat-' + currentPlatform)?.classList.add('active');
 
-      // Update Native Mockup Layout per platform
-      const topCap = document.getElementById('mockupTopCaption');
-      const bottomCap = document.getElementById('mockupBottomCaption');
-      const header = document.getElementById('mockupHeader');
-      const followBtn = document.getElementById('mockupFollowBtn');
-      const reelsOver = document.getElementById('reelsOverlay');
-      const engageBar = document.getElementById('mockupEngagementBar');
-
-      if (currentPlatform === 'facebook' || currentPlatform === 'twitter') {
-        // Facebook & Twitter: Caption sits ABOVE the image
-        topCap.classList.remove('hidden');
-        bottomCap.classList.add('hidden');
-        header.classList.remove('hidden');
-        followBtn.classList.remove('hidden');
-        reelsOver.classList.add('hidden');
-        engageBar.classList.remove('hidden');
-      } else if (currentPlatform === 'instagram') {
-        // Instagram: Caption sits BELOW the photo
-        topCap.classList.add('hidden');
-        bottomCap.classList.remove('hidden');
-        header.classList.remove('hidden');
-        followBtn.classList.add('hidden');
-        reelsOver.classList.add('hidden');
-        engageBar.classList.remove('hidden');
-      } else if (currentPlatform === 'tiktok' || currentPlatform === 'youtube') {
-        // Vertical video stories
-        topCap.classList.add('hidden');
-        bottomCap.classList.remove('hidden');
-        header.classList.add('hidden');
-        reelsOver.classList.remove('hidden');
-        engageBar.classList.add('hidden');
+      if (currentStep === 2 && studioViewMode === 'preview') {
+        applySocialMockupChrome();
       } else {
-        topCap.classList.remove('hidden');
-        bottomCap.classList.add('hidden');
-        header.classList.remove('hidden');
-        reelsOver.classList.add('hidden');
-        engageBar.classList.remove('hidden');
+        hideSocialMockupChrome();
       }
 
       buildCaption();
@@ -709,6 +934,10 @@
         bgImage.onload = () => drawCanvas();
       }
       drawCanvas();
+      showToast('✨ Photo applied! Now customize your quote.');
+      if (currentStep === 1) {
+        goToStep(2);
+      }
     }
 
     function setSolidBg(hex) {
@@ -772,6 +1001,7 @@
       if (currentFont === 'sans') { fontFamily = '"Plus Jakarta Sans", sans-serif'; weight = '700'; }
       else if (currentFont === 'hand') { fontFamily = '"Caveat", cursive'; weight = '700'; }
       else if (currentFont === 'classic') { fontFamily = '"Cinzel", serif'; weight = '700'; }
+
       ctx.font = `${weight} ${fSize}px ${fontFamily}`;
       ctx.textAlign = currentTextAlign;
       ctx.textBaseline = 'middle';
@@ -887,31 +1117,26 @@
       document.getElementById('f-' + f)?.classList.add('active');
       drawCanvas();
     }
-
     function handleSizeChange(val) {
       currentFontSize = parseInt(val);
       document.getElementById('fontSizeVal').textContent = val + 'px';
       drawCanvas();
     }
-
     function setTextColor(hex) {
       currentFontColor = hex;
       drawCanvas();
     }
-
     function setTextAlignment(al) {
       currentTextAlign = al;
       document.querySelectorAll('#tab-font .pill[id^="al-"]').forEach(b => b.classList.remove('active'));
       document.getElementById('al-' + al)?.classList.add('active');
       drawCanvas();
     }
-
     function handleDimChange(val) {
       currentDim = parseInt(val) / 100;
       document.getElementById('dimVal').textContent = val + '%';
       drawCanvas();
     }
-
     function switchTab(tab) {
       ['photo', 'font', 'caption'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
@@ -929,24 +1154,13 @@
           <span onclick="removeTag(${idx})" class="material-symbols-outlined text-[13px] hover:text-red-300 ml-0.5">close</span>
         </span>
       `).join('');
-
       const elTab = document.getElementById('hashtagsList');
       if (elTab) elTab.innerHTML = chipsHtml;
-
-      const elBelow = document.getElementById('belowCanvasHashtags');
-      if (elBelow) elBelow.innerHTML = chipsHtml;
-
       buildCaption();
     }
 
     function addTag() {
       const input = document.getElementById('newHashtagInput');
-      processNewTag(input?.value);
-      if (input) input.value = '';
-    }
-
-    function addQuickTag() {
-      const input = document.getElementById('quickTagInput');
       processNewTag(input?.value);
       if (input) input.value = '';
     }
@@ -965,15 +1179,11 @@
       renderHashtagsList();
     }
 
-    // Builds the clean clipboard caption AND the realistic HTML preview
     function buildCaption() {
       const incCtx = document.getElementById('includeContextCheck')?.checked;
       const note = document.getElementById('personalReflection')?.value.trim();
       const tags = currentHashtags.join(' ');
 
-      // 1. PLAIN TEXT FOR CLIPBOARD:
-      // - Quote text is omitted (already on the image)
-      // - The word "Context:" is completely omitted
       let parts = [];
       if (incCtx && quoteData.context && quoteData.context.trim()) {
         parts.push(quoteData.context.trim());
@@ -985,19 +1195,18 @@
         parts.push(tags);
       }
       parts.push('gospreadtheword.app');
-
       const plainTextCaption = parts.join('\n\n');
 
-      // 2. STYLED HTML FOR THE SOCIAL POST MOCKUP:
-      // Uses the usual platform blue for hashtags and domain
       const linkColor = PLATFORMS[currentPlatform]?.color || '#1877f2';
+      const isDarkMockup = (currentPlatform === 'tiktok' || currentPlatform === 'youtube');
+      const textColorClass = isDarkMockup ? 'text-slate-100' : 'text-slate-800';
 
       let htmlCaption = '';
       if (incCtx && quoteData.context && quoteData.context.trim()) {
-        htmlCaption += `<p class="mb-2 text-slate-800">${escapeHtml(quoteData.context.trim())}</p>`;
+        htmlCaption += `<p class="mb-2 ${textColorClass}">${escapeHtml(quoteData.context.trim())}</p>`;
       }
       if (note) {
-        htmlCaption += `<p class="mb-2 text-slate-700 italic">${escapeHtml(note)}</p>`;
+        htmlCaption += `<p class="mb-2 ${textColorClass} italic">${escapeHtml(note)}</p>`;
       }
       if (currentHashtags.length > 0) {
         const blueTags = currentHashtags.map(t => 
@@ -1007,18 +1216,15 @@
       }
       htmlCaption += `<p class="text-[11px]"><a href="#" style="color: ${linkColor};" class="font-semibold hover:underline">gospreadtheword.app</a></p>`;
 
-      // Render into both Mockup containers
       const topEl = document.getElementById('topCaptionContent');
       if (topEl) topEl.innerHTML = htmlCaption;
-
       const botEl = document.getElementById('bottomCaptionContent');
       if (botEl) botEl.innerHTML = htmlCaption;
-
       return plainTextCaption;
     }
 
     // ════════════════════════════════════════════
-    // SHARING & CLIPBOARD ENGINE (FACEBOOK FIXED)
+    // SHARING & CLIPBOARD ENGINE
     // ════════════════════════════════════════════
     function openPlatformModal() { document.getElementById('shareModal').classList.add('open'); }
     function closePlatformModal() { document.getElementById('shareModal').classList.remove('open'); }
@@ -1026,12 +1232,10 @@
     async function postToPlatform(platform) {
       const caption = buildCaption();
       closePlatformModal();
-
       if (platform !== 'download') {
         setPlatformRatio(platform);
       }
 
-      // 1. Copy clean caption (Context + Note + Blue Hashtags + Link) to clipboard
       if (navigator.clipboard && navigator.clipboard.writeText) {
         try { 
           await navigator.clipboard.writeText(caption); 
@@ -1040,11 +1244,8 @@
         }
       }
 
-      // 2. Export Image
       const dataUrl = canvas.toDataURL('image/png');
 
-      // 3. For Facebook: Auto-download the image ready for posting,
-      // while keeping the text caption safely on their clipboard for pasting!
       if (platform === 'facebook') {
         const fbLink = document.createElement('a');
         fbLink.download = `GSTW-Post-${Date.now()}.png`;
@@ -1052,7 +1253,6 @@
         fbLink.click();
       }
 
-      // 4. Log share in database
       if (currentUser && quoteData.id) {
         try {
           await supabaseClient.from('shares').insert({
@@ -1064,7 +1264,6 @@
         } catch(e) {}
       }
 
-      // 5. Trigger destination app
       if (platform === 'download') {
         const link = document.createElement('a');
         link.download = `GSTW-Quote-${Date.now()}.png`;
@@ -1082,7 +1281,6 @@
         window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(caption)}`, '_blank');
       }
 
-      // 6. Trigger Confetti & Success Modal
       setTimeout(() => {
         showCelebration(dataUrl, platform);
       }, 400);
@@ -1096,18 +1294,16 @@
         confetti({ particleCount: 75, spread: 60, origin: { y: 0.6 } });
       }
     }
-
     function closeSuccessModal() { document.getElementById('successModal').classList.remove('open'); }
     function reshare() { closeSuccessModal(); setTimeout(openPlatformModal, 200); }
 
     // ════════════════════════════════════════════
-    // MEDIA LIBRARY PICKER (STRICTLY BACKGROUND & VIDEO)
+    // MEDIA LIBRARY PICKER
     // ════════════════════════════════════════════
     function openMediaModal() { 
       document.getElementById('mediaModal').classList.add('open'); 
       filterMedia('all'); 
     }
-
     function closeMediaModal() { 
       document.getElementById('mediaModal').classList.remove('open'); 
     }
@@ -1118,14 +1314,12 @@
       
       document.querySelectorAll('#mediaModal .pill').forEach(p => p.classList.remove('active'));
       document.getElementById('m-' + category)?.classList.add('active');
-
       try {
         let query = supabaseClient
           .from('media')
           .select('id, url, type, label, name, created_at')
           .eq('is_active', true)
           .order('created_at', { ascending: false });
-
         if (category === 'all') {
           query = query.in('type', ['background', 'video']);
         } else if (category === 'video' || category === 'background') {
@@ -1133,15 +1327,12 @@
         } else {
           query = query.in('type', ['background', 'video']);
         }
-
         const { data, error } = await query;
         if (error) throw error;
-
         if (!data || !data.length) {
           grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-outline">No media found in ${category}.</div>`;
           return;
         }
-
         grid.innerHTML = data.map(m => {
           const isVid = isVideoUrl(m.url) || m.type === 'video';
           const thumb = isVid
@@ -1163,6 +1354,10 @@
     function selectMedia(url) {
       loadBackgroundMedia(url);
       closeMediaModal();
+      showToast('✨ Background applied! Now customize your quote.');
+      if (currentStep === 1) {
+        goToStep(2);
+      }
     }
 
     window.addEventListener('DOMContentLoaded', init);
