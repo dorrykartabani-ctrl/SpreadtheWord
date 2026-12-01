@@ -43,7 +43,6 @@
     ::-webkit-scrollbar-track{background:transparent}
     ::-webkit-scrollbar-thumb{background:rgba(49,51,46,0.15);border-radius:3px}
 
-    /* Sidebar */
     .sidebar{background:#0e0e0c;color:#f7f9ff}
     .sidebar-item{
       display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;
@@ -53,35 +52,63 @@
     .sidebar-item:hover{background:#1a1a18;color:#f7f9ff}
     .sidebar-item.active{background:#3d6285;color:#f7f9ff}
 
-    /* Forms */
     .form-input{background:#ffffff;border:1px solid transparent;transition:all 0.2s ease;}
     .form-input:focus{border-color:rgba(61,98,133,0.3);outline:none}
 
-    /* Type selectors & Mode Toggles */
     .type-btn { border: 2px solid transparent; transition: all 0.15s; opacity: 0.6; }
     .type-btn.active { opacity: 1; border-color: currentColor; background-color: transparent !important; }
-    
+
     .mode-tab { padding: 8px 16px; font-weight: 700; font-size: 13px; border-radius: 8px; cursor: pointer; transition: all 0.2s; color: #7a7b75; }
     .mode-tab.active { background: #3d6285; color: white; }
 
-    /* Match User App Card Styles */
     .preview-card { border-radius: 16px; background: #ffffff; box-shadow: 0 2px 8px rgba(49,51,46,0.03); border-left: 3px solid transparent; }
     .type-info { border-left-color: #3b82f6; }
     .type-success { border-left-color: #10b981; }
     .type-warning { border-left-color: #f59e0b; }
     .type-alert { border-left-color: #ef4444; }
 
-    /* Spinner */
     .spin { animation: spin 1s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Skeleton */
     .skeleton{background:linear-gradient(90deg,#f0eee6 25%,#f7f5ee 50%,#f0eee6 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:12px;}
     @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
   </style>
 </head>
 
 <body class="min-h-screen flex">
+
+<!--
+  ══════════════════════════════════════════════════════════════════
+  CHANGES vs original notifications.html
+  ──────────────────────────────────────────────────────────────────
+  1. User search fixed: query referenced profiles.display_name and
+     profiles.name, which DO NOT EXIST (PostgREST 400 / 42703), so it
+     silently fell back to email-only search. Now searches full_name,
+     nickname, email — and sanitises the term before it's interpolated
+     into the PostgREST .or() filter.
+  2. Recipient verified before insert: a stale/deleted userId used to
+     produce an orphan row nobody could ever read. Now blocked.
+  3. Deliverability panel: shows how many real profiles a broadcast
+     will hit, and how many have notifications switched off.
+  4. Post-send read-back check: confirms the row is actually readable
+     under RLS. "Insert succeeded" is not the same as "recipient can
+     see it" — this is the single most common Supabase notification bug.
+  5. Reset fixed: form.reset() restored the hidden #msgType input to
+     "info" while the UI still showed the previously selected type,
+     left the tier <select> visible, and lost the selected user badge.
+  6. Expiry default now built from LOCAL time. d.toISOString() wrote a
+     UTC string into a local datetime-local control, so the default
+     "7 days" was actually 7 days minus the Sydney offset (~11h early).
+  7. History now includes rows with NULL expires_at. Any notification
+     created by a trigger/cron without an expiry used to be invisible
+     here (and is probably invisible in the user app too, if it uses
+     the same .gt('expires_at', now) filter).
+  8. History shows WHO a personal message went to, and read counts for
+     broadcasts (from notification_reads), so delivery is auditable.
+  9. loadTiers() is idempotent (no duplicate options on re-run).
+ 10. Double-submit guarded.
+  ══════════════════════════════════════════════════════════════════
+-->
 
 <!-- SIDEBAR -->
 <aside id="sidebar" class="sidebar fixed left-0 top-0 h-screen w-64 flex flex-col p-4 z-40 hidden md:flex">
@@ -129,7 +156,7 @@
 </aside>
 
 <div class="flex-1 md:ml-64 flex flex-col min-h-screen">
-  
+
   <header class="sticky top-0 z-20 bg-surface/85 backdrop-blur-xl border-b border-surface-c">
     <div class="flex items-center gap-4 px-6 lg:px-8 py-4">
       <h2 class="font-headline font-bold text-on-surface" style="font-size:22px;">Communication Center</h2>
@@ -137,10 +164,10 @@
   </header>
 
   <main class="p-6 lg:p-8 flex-1 grid lg:grid-cols-5 gap-8 max-w-7xl mx-auto w-full items-start">
-    
+
     <!-- LEFT: COMPOSE -->
     <div class="lg:col-span-3 space-y-6">
-      
+
       <!-- MODE TOGGLE -->
       <div class="bg-surface-cl p-1.5 rounded-xl shadow-sm inline-flex gap-1">
         <button type="button" onclick="setMode('broadcast')" id="mode-broadcast" class="mode-tab active flex items-center gap-2">
@@ -152,11 +179,11 @@
       </div>
 
       <form id="composeForm" onsubmit="sendMessage(event)" class="space-y-6">
-        
+
         <!-- Target Audience -->
         <div class="bg-surface-cl rounded-2xl p-5 shadow-sm">
           <label class="font-body text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-3">Target Audience</label>
-          
+
           <!-- Broadcast Targeting -->
           <div id="target-broadcast">
             <div class="grid grid-cols-2 gap-3 mb-3">
@@ -169,26 +196,35 @@
                 <span class="font-body text-sm font-semibold">Specific Tier</span>
               </label>
             </div>
-            <select id="audienceTier" class="hidden w-full form-input bg-surface-clow px-4 py-3 rounded-xl text-sm font-semibold">
-              <option value="free">Free Users</option>
+            <select id="audienceTier" onchange="updateDeliverability()" class="hidden w-full form-input bg-surface-clow px-4 py-3 rounded-xl text-sm font-semibold">
+              <option value="free">Called (Free) Users</option>
             </select>
+
+            <!-- NEW: deliverability panel -->
+            <div id="deliverability" class="hidden mt-3 p-3 rounded-xl bg-surface-clow border border-surface-c">
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-[16px] text-primary mt-[1px]">groups</span>
+                <p id="deliverabilityText" class="text-[11px] font-semibold text-on-surface-variant leading-relaxed">Checking audience…</p>
+              </div>
+            </div>
           </div>
 
           <!-- Personal Targeting (Live Search) -->
           <div id="target-personal" class="hidden relative space-y-2">
-            
+
             <!-- Selected User Badge -->
-            <div id="selectedUserBadge" class="hidden flex items-center justify-between p-3 bg-surface-clow rounded-xl border border-primary/20">
+            <div id="selectedUserBadge" class="hidden flex items-start justify-between p-3 bg-surface-clow rounded-xl border border-primary/20">
               <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg signature-gradient flex items-center justify-center text-white font-bold text-xs">
+                <div class="w-9 h-9 rounded-lg signature-gradient flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
                   <span class="material-symbols-outlined text-lg">person</span>
                 </div>
                 <div>
                   <p id="selectedUserName" class="font-headline font-bold text-sm text-on-surface">User Name</p>
-                  <p id="selectedUserSub" class="text-xs text-outline">user@email.com</p>
+                  <p id="selectedUserSub" class="text-xs text-outline"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="c1b4b2a4b381a4aca0a8adefa2aeac">[email&#160;protected]</a></p>
+                  <p id="selectedUserWarn" class="hidden text-[10px] font-bold text-amber-600 mt-1"></p>
                 </div>
               </div>
-              <button type="button" onclick="clearSelectedUser()" class="w-8 h-8 rounded-lg hover:bg-red-50 text-outline hover:text-red-500 flex items-center justify-center transition-colors">
+              <button type="button" onclick="clearSelectedUser()" class="w-8 h-8 rounded-lg hover:bg-red-50 text-outline hover:text-red-500 flex items-center justify-center transition-colors flex-shrink-0">
                 <span class="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
@@ -199,13 +235,13 @@
                 <span class="material-symbols-outlined absolute left-3.5 top-3.5 text-outline text-lg">search</span>
                 <input type="text" id="userSearchInput" oninput="onUserSearchInput()" placeholder="Type name or email to search..." autocomplete="off" class="w-full form-input bg-surface-clow pl-10 pr-4 py-3 rounded-xl text-sm font-semibold">
               </div>
-              
+
               <input type="hidden" id="audienceUser">
 
               <!-- Live Search Dropdown -->
               <div id="userSearchResults" class="hidden absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-surface-c max-h-60 overflow-y-auto z-50 divide-y divide-surface-c">
               </div>
-              
+
               <p class="text-[10px] text-outline mt-2">Type at least 2 characters to search users.</p>
             </div>
           </div>
@@ -216,16 +252,16 @@
           <div>
             <label class="font-body text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-2">Message Type</label>
             <div class="grid grid-cols-4 gap-2">
-              <div class="type-btn active rounded-xl bg-blue-50 text-blue-600 p-3 text-center cursor-pointer" onclick="setType('info', this)">
+              <div class="type-btn active rounded-xl bg-blue-50 text-blue-600 p-3 text-center cursor-pointer" data-type="info" onclick="setType('info', this)">
                 <span class="material-symbols-outlined text-2xl mb-1">info</span><p class="text-[10px] font-bold uppercase">Info</p>
               </div>
-              <div class="type-btn rounded-xl bg-green-50 text-green-600 p-3 text-center cursor-pointer" onclick="setType('success', this)">
+              <div class="type-btn rounded-xl bg-green-50 text-green-600 p-3 text-center cursor-pointer" data-type="success" onclick="setType('success', this)">
                 <span class="material-symbols-outlined text-2xl mb-1">check_circle</span><p class="text-[10px] font-bold uppercase">Success</p>
               </div>
-              <div class="type-btn rounded-xl bg-amber-50 text-amber-600 p-3 text-center cursor-pointer" onclick="setType('warning', this)">
+              <div class="type-btn rounded-xl bg-amber-50 text-amber-600 p-3 text-center cursor-pointer" data-type="warning" onclick="setType('warning', this)">
                 <span class="material-symbols-outlined text-2xl mb-1">warning</span><p class="text-[10px] font-bold uppercase">Warning</p>
               </div>
-              <div class="type-btn rounded-xl bg-red-50 text-red-600 p-3 text-center cursor-pointer" onclick="setType('alert', this)">
+              <div class="type-btn rounded-xl bg-red-50 text-red-600 p-3 text-center cursor-pointer" data-type="alert" onclick="setType('alert', this)">
                 <span class="material-symbols-outlined text-2xl mb-1">campaign</span><p class="text-[10px] font-bold uppercase">Alert</p>
               </div>
             </div>
@@ -260,8 +296,14 @@
 
         <!-- Expiration -->
         <div class="bg-surface-cl rounded-2xl p-5 shadow-sm">
-          <label class="font-body text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-2">Active Until</label>
+          <div class="flex items-center justify-between mb-2">
+            <label class="font-body text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">Active Until</label>
+            <label class="flex items-center gap-1.5 text-[10px] font-bold text-outline cursor-pointer select-none">
+              <input type="checkbox" id="noExpiry" onchange="toggleExpiry()" class="accent-primary w-3.5 h-3.5"> No expiry
+            </label>
+          </div>
           <input type="datetime-local" id="expiresAt" required class="w-full form-input bg-surface-clow px-4 py-3 rounded-xl text-sm font-semibold">
+          <p class="text-[10px] text-outline mt-2">Local time. Notifications are hidden from users once this passes.</p>
         </div>
 
         <button type="submit" id="submitBtn" class="w-full py-4 signature-gradient text-white font-headline font-bold rounded-2xl active:scale-[0.98] transition-transform flex items-center justify-center gap-2 shadow-sm">
@@ -273,13 +315,13 @@
 
     <!-- RIGHT: PREVIEW & HISTORY -->
     <div class="lg:col-span-2 space-y-6">
-      
+
       <!-- PREVIEW CARD -->
       <div class="sticky top-24">
         <h3 class="font-headline font-bold text-sm text-on-surface-variant uppercase tracking-widest mb-3">Live User Preview</h3>
-        
+
         <div class="bg-surface-c p-6 rounded-[2rem] border-4 border-white/50 shadow-inner flex flex-col justify-center min-h-[200px]">
-          
+
           <div id="previewCard" class="preview-card type-info p-4 transition-all w-full">
             <div class="flex gap-3">
               <div id="previewIconBg" class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-blue-50">
@@ -317,7 +359,7 @@
   <span id="toastMsg"></span>
 </div>
 
-<script>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
 var supabaseClient = supabase.createClient(
   'https://nhymadutuhpjgkiurify.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5oeW1hZHV0dWhwamdraXVyaWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5OTI5NzgsImV4cCI6MjA5NTU2ODk3OH0.kC5Ytuoi8Sy97ZTSZ8lEWeH1rngcbeHSxobOMIQahkM'
@@ -326,8 +368,9 @@ var supabaseClient = supabase.createClient(
 var currentUser = null;
 var currentMode = 'broadcast';
 var searchDebounceTimer = null;
+var searchSeq = 0;
+var isSending = false;
 
-// Design tokens (1:1 with user app)
 var typeConfig = {
   info:    { class: 'type-info',    bg: 'bg-blue-50',  color: 'text-blue-600',  icon: 'info' },
   success: { class: 'type-success', bg: 'bg-green-50', color: 'text-green-600', icon: 'check_circle' },
@@ -343,14 +386,9 @@ async function init() {
   if (!s.data.session) return window.location.href = 'login.html';
   currentUser = s.data.session.user;
 
-  // Default expiration to 7 days
-  var d = new Date(); d.setDate(d.getDate() + 7);
-  document.getElementById('expiresAt').value = d.toISOString().slice(0, 16);
-
+  setDefaultExpiry();
   await Promise.all([loadTiers(), loadHistory()]);
 
-  // Handle deep-link from Users/Warriors page
-  // e.g. notifications.html?mode=personal&userId=123-abc
   var params = new URLSearchParams(window.location.search);
   var modeParam = params.get('mode');
   var userIdParam = params.get('userId') || params.get('to') || params.get('id');
@@ -359,9 +397,31 @@ async function init() {
     setMode('personal');
     if (userIdParam) {
       await loadSingleUser(userIdParam);
-      document.getElementById('msgTitle')?.focus();
+      document.getElementById('msgTitle') && document.getElementById('msgTitle').focus();
     }
+  } else {
+    updateDeliverability();
   }
+}
+
+// LOCAL-time formatter. The original used toISOString().slice(0,16), which
+// writes a UTC string into a control the browser interprets as LOCAL time.
+// In Sydney that silently shifted the default expiry ~11 hours earlier.
+function setDefaultExpiry() {
+  var d = new Date();
+  d.setDate(d.getDate() + 7);
+  var pad = function(n) { return String(n).padStart(2, '0'); };
+  document.getElementById('expiresAt').value =
+    d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+    'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+function toggleExpiry() {
+  var none = document.getElementById('noExpiry').checked;
+  var f = document.getElementById('expiresAt');
+  f.disabled = none;
+  f.required = !none;
+  f.classList.toggle('opacity-40', none);
 }
 
 // ════════════════════════════════════════════
@@ -371,67 +431,110 @@ function setMode(mode) {
   currentMode = mode;
   document.getElementById('mode-broadcast').classList.toggle('active', mode === 'broadcast');
   document.getElementById('mode-personal').classList.toggle('active', mode === 'personal');
-  
+
   document.getElementById('target-broadcast').classList.toggle('hidden', mode !== 'broadcast');
   document.getElementById('target-personal').classList.toggle('hidden', mode !== 'personal');
+
+  updateDeliverability();
 }
 
 function toggleTargetFields() {
   var isTier = document.querySelector('input[name="audience"]:checked').value === 'tier';
   document.getElementById('audienceTier').classList.toggle('hidden', !isTier);
+  updateDeliverability();
+}
+
+// NEW: show how many real accounts a broadcast resolves to, and how many
+// have notifications switched off (a silent non-delivery cause).
+async function updateDeliverability() {
+  var box = document.getElementById('deliverability');
+  var txt = document.getElementById('deliverabilityText');
+  if (currentMode === 'personal') { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  txt.textContent = 'Counting audience…';
+
+  var audType = document.querySelector('input[name="audience"]:checked').value;
+  var tierVal = document.getElementById('audienceTier').value;
+
+  var build = function() {
+    var q = supabaseClient.from('profiles').select('id', { count: 'exact', head: true });
+    return audType === 'tier' ? q.eq('subscription_tier', tierVal) : q;
+  };
+
+  var total = await build();
+  if (total.error) { txt.textContent = 'Could not count audience: ' + total.error.message; return; }
+
+  var muted = await build().eq('notifications_enabled', false);
+  var n = total.count || 0;
+  var m = muted.count || 0;
+
+  txt.innerHTML = 'Reaches <strong>' + n + '</strong> account' + (n === 1 ? '' : 's') +
+    (audType === 'tier' ? ' on the <strong>' + escapeHtml(tierVal) + '</strong> tier' : ' (all tiers)') +
+    (m > 0
+      ? ' &middot; <span class="text-amber-600 font-bold">' + m + ' have notifications switched off</span> and may never see it.'
+      : ' &middot; all of them have notifications enabled.');
 }
 
 // ════════════════════════════════════════════
-// LIVE USER SEARCH (Scales to millions)
+// LIVE USER SEARCH  (fixed columns)
 // ════════════════════════════════════════════
 function onUserSearchInput() {
   clearTimeout(searchDebounceTimer);
   var query = document.getElementById('userSearchInput').value.trim();
   var resultsBox = document.getElementById('userSearchResults');
-  
+
   if (query.length < 2) {
     resultsBox.classList.add('hidden');
     return;
   }
 
   searchDebounceTimer = setTimeout(async function() {
+    var seq = ++searchSeq;
     resultsBox.innerHTML = '<div class="p-3 text-xs text-outline font-semibold text-center">Searching...</div>';
     resultsBox.classList.remove('hidden');
 
-    // Search email, full_name, or display_name
-    var { data, error } = await supabaseClient
+    // FIX: profiles has full_name / nickname / email — NOT display_name or
+    // name. The old .or() threw 42703 and the silent fallback meant you could
+    // only ever find a user by email substring.
+    // Also strip PostgREST filter syntax characters from user input.
+    var safe = query.replace(/[,()*%\\"]/g, ' ').trim();
+    if (!safe) { resultsBox.classList.add('hidden'); return; }
+
+    var pattern = '%' + safe + '%';
+    var res = await supabaseClient
       .from('profiles')
-      .select('*')
-      .or(`email.ilike.%${query}%,full_name.ilike.%${query}%,display_name.ilike.%${query}%`)
+      .select('id, full_name, nickname, email, role, subscription_tier, notifications_enabled, notif_broadcasts, is_suspended')
+      .or('full_name.ilike.' + pattern + ',nickname.ilike.' + pattern + ',email.ilike.' + pattern)
+      .order('full_name', { ascending: true })
       .limit(10);
 
-    if (error) {
-      // Fallback search by email only if name columns are missing
-      var fallback = await supabaseClient
-        .from('profiles')
-        .select('*')
-        .ilike('email', `%${query}%`)
-        .limit(10);
-      data = fallback.data;
+    if (seq !== searchSeq) return; // stale response
+
+    if (res.error) {
+      resultsBox.innerHTML = '<div class="p-3 text-xs text-red-500 font-semibold text-center">Search failed: ' + escapeHtml(res.error.message) + '</div>';
+      return;
     }
 
-    if (!data || data.length === 0) {
+    var data = res.data || [];
+    if (data.length === 0) {
       resultsBox.innerHTML = '<div class="p-3 text-xs text-outline font-semibold text-center">No matching users found</div>';
       return;
     }
 
     resultsBox.innerHTML = '';
     data.forEach(function(u) {
-      var name = u.display_name || u.full_name || u.name || u.email || ('User ' + u.id.slice(0, 8));
+      var name = u.full_name || u.nickname || u.email || ('User ' + String(u.id).slice(0, 8));
       var email = u.email || '';
-      
+      var muted = (u.notifications_enabled === false || u.notif_broadcasts === false);
+
       var row = document.createElement('div');
       row.className = 'p-3 hover:bg-surface-clow cursor-pointer flex items-center justify-between transition-colors';
-      row.onclick = function() { selectUser(u.id, name, email); };
-      row.innerHTML = 
+      row.onclick = function() { selectUser(u); };
+      row.innerHTML =
         '<div class="min-w-0">'
         + '<p class="font-headline font-bold text-xs text-on-surface truncate">' + escapeHtml(name) + '</p>'
         + '<p class="text-[10px] text-outline truncate">' + escapeHtml(email) + '</p>'
+        + (muted ? '<p class="text-[10px] font-bold text-amber-600">notifications off</p>' : '')
         + '</div>'
         + '<span class="material-symbols-outlined text-outline text-sm flex-shrink-0 ml-2">add_circle</span>';
       resultsBox.appendChild(row);
@@ -439,10 +542,27 @@ function onUserSearchInput() {
   }, 300);
 }
 
-function selectUser(id, name, email) {
+function selectUser(u) {
+  var id = u.id;
+  var name = u.full_name || u.nickname || u.email || ('User ' + String(id).slice(0, 8));
+
   document.getElementById('audienceUser').value = id;
   document.getElementById('selectedUserName').textContent = name;
-  document.getElementById('selectedUserSub').textContent = email;
+  document.getElementById('selectedUserSub').textContent = u.email || '';
+
+  // Surface the pref flags that silently swallow a 1:1 message.
+  var warn = document.getElementById('selectedUserWarn');
+  var reasons = [];
+  if (u.notifications_enabled === false) reasons.push('notifications disabled');
+  if (u.notif_broadcasts === false) reasons.push('broadcasts muted');
+  if (u.is_suspended === true) reasons.push('ACCOUNT SUSPENDED');
+  if (reasons.length) {
+    warn.textContent = '⚠ ' + reasons.join(' · ') + ' — this user may not see the message.';
+    warn.classList.remove('hidden');
+  } else {
+    warn.textContent = '';
+    warn.classList.add('hidden');
+  }
 
   document.getElementById('selectedUserBadge').classList.remove('hidden');
   document.getElementById('userSearchWrapper').classList.add('hidden');
@@ -462,20 +582,20 @@ async function loadSingleUser(userId) {
   var nameFromUrl = params.get('name') || params.get('user') || params.get('displayName');
   var emailFromUrl = params.get('email') || '';
 
-  // If name is passed in URL, select immediately without waiting for DB
-  if (nameFromUrl) {
-    selectUser(userId, nameFromUrl, emailFromUrl);
-    return;
-  }
+  // Always hit the DB so prefs come along for the ride.
+  var res = await supabaseClient
+    .from('profiles')
+    .select('id, full_name, nickname, email, notifications_enabled, notif_broadcasts, is_suspended')
+    .eq('id', userId)
+    .maybeSingle();
 
-  // Fallback to DB query
-  var { data } = await supabaseClient.from('profiles').select('*').eq('id', userId).maybeSingle();
-  if (data) {
-    var name = data.display_name || data.full_name || data.name || data.email || ('User ' + data.id.slice(0, 8));
-    selectUser(data.id, name, data.email || '');
+  if (res.data) {
+    selectUser(res.data);
+  } else if (nameFromUrl) {
+    selectUser({ id: userId, full_name: nameFromUrl, email: emailFromUrl });
   } else {
-    // If profile row doesn't exist, show ID
-    selectUser(userId, 'User ' + userId.slice(0, 8), '');
+    // Don't let the admin send into the void with a bogus id.
+    showToast('That user no longer exists — pick another recipient.');
   }
 }
 
@@ -494,17 +614,17 @@ function updatePreview() {
   var body = document.getElementById('msgBody').value || 'This is exactly how it will look in the user app.';
   var label = document.getElementById('actionLabel').value;
   var type = document.getElementById('msgType').value;
-  var theme = typeConfig[type];
+  var theme = typeConfig[type] || typeConfig.info;
 
   document.getElementById('previewTitle').textContent = title;
   document.getElementById('previewBody').textContent = body;
-  
+
   var card = document.getElementById('previewCard');
   card.className = 'preview-card ' + theme.class + ' p-4 transition-all w-full';
-  
+
   var iconBg = document.getElementById('previewIconBg');
   iconBg.className = 'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ' + theme.bg;
-  
+
   var icon = document.getElementById('previewIcon');
   icon.className = 'material-symbols-outlined ' + theme.color + ' filled';
   icon.textContent = theme.icon;
@@ -520,16 +640,23 @@ function updatePreview() {
 }
 
 // ════════════════════════════════════════════
-// DROPDOWNS
+// DROPDOWNS  (idempotent)
 // ════════════════════════════════════════════
 async function loadTiers() {
   var { data } = await supabaseClient.from('subscription_tiers').select('id, name').order('sort_order');
-  if (data) {
-    var sel = document.getElementById('audienceTier');
-    data.forEach(function(t) {
-      if(t.id !== 'free') sel.innerHTML += '<option value="' + t.id + '">' + escapeHtml(t.name) + ' Tier</option>';
-    });
-  }
+  if (!data) return;
+  var sel = document.getElementById('audienceTier');
+  // FIX: was `sel.innerHTML +=` on every call, duplicating options.
+  sel.innerHTML = '<option value="free">Called (Free) Users</option>';
+  data.forEach(function(t) {
+    if (t.id !== 'free') {
+      var o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = t.name + ' Tier';
+      sel.appendChild(o);
+    }
+  });
+  updateDeliverability();
 }
 
 // ════════════════════════════════════════════
@@ -537,57 +664,127 @@ async function loadTiers() {
 // ════════════════════════════════════════════
 async function sendMessage(e) {
   e.preventDefault();
+  if (isSending) return;
 
-  // Validate personal mode has user selected
+  var targetUserId = null;
+
   if (currentMode === 'personal') {
-    var uid = document.getElementById('audienceUser').value;
-    if (!uid) return showToast("Please select a user first");
+    targetUserId = document.getElementById('audienceUser').value;
+    if (!targetUserId) { showToast('Please select a user first'); return; }
+
+    // NEW: verify the recipient still exists before writing a row that
+    // nobody (not even the admin UI) would ever resolve to a person.
+    var chk = await supabaseClient
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('id', targetUserId);
+    if (chk.error || !chk.count) {
+      showToast('Recipient not found — refresh and pick the user again.');
+      return;
+    }
   }
 
   var btn = document.getElementById('submitBtn');
+  isSending = true;
   btn.disabled = true;
   btn.innerHTML = '<span class="material-symbols-outlined spin">progress_activity</span> Deploying...';
 
+  var noExpiry = document.getElementById('noExpiry').checked;
   var data = {
     title: document.getElementById('msgTitle').value.trim(),
     message: document.getElementById('msgBody').value.trim(),
     type: document.getElementById('msgType').value,
     action_label: document.getElementById('actionLabel').value.trim() || null,
     action_url: document.getElementById('actionUrl').value.trim() || null,
-    expires_at: new Date(document.getElementById('expiresAt').value).toISOString(),
+    expires_at: noExpiry ? null : new Date(document.getElementById('expiresAt').value).toISOString(),
     created_by: currentUser.id
   };
 
-  var error = null;
+  var res, table;
 
   if (currentMode === 'broadcast') {
     var audType = document.querySelector('input[name="audience"]:checked').value;
-    data.target_audience = audType === 'tier' 
-      ? { type: 'tier', value: document.getElementById('audienceTier').value } 
+    data.target_audience = audType === 'tier'
+      ? { type: 'tier', value: document.getElementById('audienceTier').value }
       : { type: 'all' };
-    var res = await supabaseClient.from('app_notifications').insert([data]);
-    error = res.error;
+    table = 'app_notifications';
   } else {
-    data.target_user_id = document.getElementById('audienceUser').value;
-    var res = await supabaseClient.from('notifications').insert([data]);
-    error = res.error;
+    data.target_user_id = targetUserId;
+    table = 'notifications';
   }
+
+  res = await supabaseClient.from(table).insert([data]);
+
+  if (res.error) {
+    isSending = false;
+    btn.disabled = false;
+    btn.innerHTML = '<span class="material-symbols-outlined">send</span> Deploy Message';
+    showToast('Error: ' + res.error.message);
+    return;
+  }
+
+  // NEW: read-back check. The insert can succeed while RLS makes the row
+  // invisible to everyone, which looks exactly like "the notification never
+  // arrived". Prove the row is readable before declaring success.
+  var readable = await verifyReadable(table, data);
 
   btn.disabled = false;
   btn.innerHTML = '<span class="material-symbols-outlined">send</span> Deploy Message';
+  isSending = false;
 
-  if (error) return showToast("Error: " + error.message);
+  if (!readable) {
+    showToast('Saved, but NOT readable — check the SELECT policy on "' + table + '".');
+    console.warn('[notifications] Row written to ' + table + ' but the follow-up SELECT returned nothing. ' +
+      'This usually means a missing/incorrect RLS SELECT policy — recipients will not see it either.');
+  } else if (currentMode === 'broadcast') {
+    showToast('Broadcast deployed!');
+  } else {
+    showToast('Personal message sent!');
+  }
 
-  showToast(currentMode === 'broadcast' ? "Broadcast deployed!" : "Personal message sent!");
-  document.getElementById('composeForm').reset();
-  clearSelectedUser();
-  
-  // Reset expiration to 7 days
-  var d = new Date(); d.setDate(d.getDate() + 7);
-  document.getElementById('expiresAt').value = d.toISOString().slice(0, 16);
-  
-  updatePreview();
+  resetCompose();
   await loadHistory();
+}
+
+async function verifyReadable(table, data) {
+  var q = supabaseClient.from(table).select('id').eq('title', data.title).eq('message', data.message);
+  q = table === 'notifications'
+    ? q.eq('target_user_id', data.target_user_id)
+    : q.eq('type', data.type);
+  if (data.expires_at) q = q.eq('expires_at', data.expires_at);
+  var r = await q.limit(1);
+  return !r.error && (r.data || []).length > 0;
+}
+
+// FIX: replaces form.reset(), which restored #msgType to its HTML default
+// ("info") while the highlighted button still showed e.g. Alert, left the
+// tier <select> visible after switching back to All Users, and wiped the
+// selected-user badge without clearing its hidden input.
+function resetCompose() {
+  document.getElementById('msgTitle').value = '';
+  document.getElementById('msgBody').value = '';
+  document.getElementById('actionLabel').value = '';
+  document.getElementById('actionUrl').value = '';
+
+  document.getElementById('msgType').value = 'info';
+  document.querySelectorAll('.type-btn').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.type === 'info');
+  });
+
+  document.querySelector('input[name="audience"][value="all"]').checked = true;
+  document.getElementById('audienceTier').classList.add('hidden');
+  document.getElementById('audienceTier').value = 'free';
+
+  document.getElementById('noExpiry').checked = false;
+  var f = document.getElementById('expiresAt');
+  f.disabled = false;
+  f.required = true;
+  f.classList.remove('opacity-40');
+  setDefaultExpiry();
+
+  clearSelectedUser();
+  updatePreview();
+  updateDeliverability();
 }
 
 // ════════════════════════════════════════════
@@ -598,15 +795,24 @@ async function loadHistory() {
   list.innerHTML = '<div class="skeleton h-20 w-full"></div>';
 
   var now = new Date().toISOString();
-  
-  var bRes = await supabaseClient.from('app_notifications').select('*').gt('expires_at', now).order('created_at', { ascending: false });
-  var pRes = await supabaseClient.from('notifications').select('*').gt('expires_at', now).order('created_at', { ascending: false });
-  
-  var broadcasts = (bRes.data || []).map(function(x) { return Object.assign({}, x, { _mode: 'broadcast' }); });
-  var personal = (pRes.data || []).map(function(x) { return Object.assign({}, x, { _mode: 'personal' }); });
-  
-  var combined = broadcasts.concat(personal).sort(function(a,b) { 
-    return new Date(b.created_at) - new Date(a.created_at); 
+  // FIX: `.gt('expires_at', now)` hid every row with a NULL expiry — which is
+  // exactly what trigger/edge-function generated notifications tend to have.
+  var liveFilter = 'expires_at.is.null,expires_at.gt.' + now;
+
+  var results = await Promise.all([
+    supabaseClient.from('app_notifications').select('*').or(liveFilter).order('created_at', { ascending: false }).limit(50),
+    supabaseClient.from('notifications').select('*').or(liveFilter).order('created_at', { ascending: false }).limit(50)
+  ]);
+
+  results.forEach(function(r) {
+    if (r.error) console.warn('[notifications] history query failed:', r.error.message);
+  });
+
+  var broadcasts = (results[0].data || []).map(function(x) { return Object.assign({}, x, { _mode: 'broadcast' }); });
+  var personal = (results[1].data || []).map(function(x) { return Object.assign({}, x, { _mode: 'personal' }); });
+
+  var combined = broadcasts.concat(personal).sort(function(a, b) {
+    return new Date(b.created_at) - new Date(a.created_at);
   });
 
   if (combined.length === 0) {
@@ -614,22 +820,48 @@ async function loadHistory() {
     return;
   }
 
+  // Enrich: read counts for broadcasts, recipient names for personal.
+  var readCounts = {};
+  var bIds = broadcasts.map(function(x) { return x.id; });
+  if (bIds.length) {
+    var rr = await supabaseClient.from('notification_reads').select('notification_id').in('notification_id', bIds);
+    (rr.data || []).forEach(function(row) {
+      readCounts[row.notification_id] = (readCounts[row.notification_id] || 0) + 1;
+    });
+  }
+
+  var people = {};
+  var pIds = personal.map(function(x) { return x.target_user_id; }).filter(Boolean);
+  if (pIds.length) {
+    var pr = await supabaseClient.from('profiles').select('id, full_name, nickname, email').in('id', pIds);
+    (pr.data || []).forEach(function(p) { people[p.id] = p; });
+  }
+
   list.innerHTML = '';
   combined.forEach(function(n) {
-    var tConfig = typeConfig[n.type || 'info'];
-    var modeBadge = n._mode === 'broadcast' 
+    var tConfig = typeConfig[n.type || 'info'] || typeConfig.info;
+    var modeBadge = n._mode === 'broadcast'
       ? '<span class="bg-blue-50 text-blue-600 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Broadcast</span>'
       : '<span class="bg-purple-50 text-purple-600 px-2 py-0.5 rounded text-[9px] font-bold uppercase">Personal</span>';
-    
+
     var audText = '';
     if (n._mode === 'broadcast') {
-      var aud = typeof n.target_audience === 'string' ? JSON.parse(n.target_audience) : n.target_audience;
-      audText = aud && aud.type === 'all' ? 'All Users' : 'Tier: ' + (aud?.value || '?');
+      var aud = n.target_audience;
+      if (typeof aud === 'string') { try { aud = JSON.parse(aud); } catch (err) { aud = null; } }
+      var reads = readCounts[n.id] || 0;
+      audText = (aud && aud.type === 'all' ? 'All Users' : 'Tier: ' + ((aud && aud.value) || '?'))
+        + ' &middot; ' + reads + ' read';
     } else {
-      audText = '1 User';
+      var p = people[n.target_user_id];
+      var who = p ? (p.full_name || p.nickname || p.email) : null;
+      audText = who
+        ? 'To: ' + escapeHtml(who)
+        : '<span class="text-red-500">To: missing user</span>';
     }
 
-    list.innerHTML += 
+    var expiryText = n.expires_at ? 'Ends: ' + new Date(n.expires_at).toLocaleDateString() : 'No expiry';
+
+    list.innerHTML +=
       '<div class="bg-white rounded-xl p-4 border border-surface-c shadow-sm relative group">'
       + '<div class="flex items-center gap-2 mb-2">'
       + modeBadge
@@ -641,17 +873,18 @@ async function loadHistory() {
       + '<p class="text-xs text-on-surface-variant line-clamp-1 mb-3">' + escapeHtml(n.message) + '</p>'
       + '<div class="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider text-outline">'
       + '<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] ' + tConfig.color + '">' + tConfig.icon + '</span> ' + audText + '</span>'
-      + '<span>Ends: ' + new Date(n.expires_at).toLocaleDateString() + '</span>'
+      + '<span>' + expiryText + '</span>'
       + '</div>'
       + '</div>';
   });
 }
 
 async function endEarly(id, mode) {
-  if(!confirm("End this message early? It will be removed from user devices immediately.")) return;
+  if (!confirm('End this message early? It will be removed from user devices immediately.')) return;
   var table = mode === 'broadcast' ? 'app_notifications' : 'notifications';
-  await supabaseClient.from(table).update({ expires_at: new Date().toISOString() }).eq('id', id);
-  showToast("Message ended.");
+  var res = await supabaseClient.from(table).update({ expires_at: new Date().toISOString() }).eq('id', id);
+  if (res.error) return showToast('Error: ' + res.error.message);
+  showToast('Message ended.');
   loadHistory();
 }
 
@@ -663,17 +896,19 @@ function showToast(msg) {
   document.getElementById('toastMsg').textContent = msg;
   t.classList.remove('hidden');
   t.classList.add('flex');
-  setTimeout(function() { 
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(function() {
     t.classList.add('hidden');
     t.classList.remove('flex');
-  }, 3000);
+  }, 4000);
 }
 
 function escapeHtml(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
 
 init();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
