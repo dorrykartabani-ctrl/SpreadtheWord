@@ -107,6 +107,15 @@
      broadcasts (from notification_reads), so delivery is auditable.
   9. loadTiers() is idempotent (no duplicate options on re-run).
  10. Double-submit guarded.
+ 11. Personal sends now set category='personal', status='sent', sent_by,
+     read_by explicitly. `category` defaults to 'broadcast' in the DB, so
+     every 1:1 message was being stamped as a broadcast.
+ 12. (mirroring now OFF by default — see 13)
+ 13. History used to badge rows by source TABLE, so a mirrored broadcast showed
+     up twice: once as BROADCAST, once as PERSONAL. It now badges by
+     `category` and de-duplicates mirror copies.
+ 14. Was (12): Broadcasts are mirrored into `notifications` (category='broadcast',
+     target_criteria) alongside `app_notifications`. See MIRROR_BROADCASTS.
   ══════════════════════════════════════════════════════════════════
 -->
 
@@ -220,7 +229,7 @@
                 </div>
                 <div>
                   <p id="selectedUserName" class="font-headline font-bold text-sm text-on-surface">User Name</p>
-                  <p id="selectedUserSub" class="text-xs text-outline"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="c1b4b2a4b381a4aca0a8adefa2aeac">[email&#160;protected]</a></p>
+                  <p id="selectedUserSub" class="text-xs text-outline"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="a4d1d7c1d6e4c1c9c5cdc88ac7cbc9">[email&#160;protected]</a></p>
                   <p id="selectedUserWarn" class="hidden text-[10px] font-bold text-amber-600 mt-1"></p>
                 </div>
               </div>
@@ -370,6 +379,22 @@ var currentMode = 'broadcast';
 var searchDebounceTimer = null;
 var searchSeq = 0;
 var isSending = false;
+
+// ─────────────────────────────────────────────────────────────────────
+// app_notifications and notifications are two PARALLEL broadcast tables.
+// `notifications` is the rich one (category / target_criteria / status /
+// read_by / sent_by / scheduled_for) and is almost certainly what the
+// member app's bell reads. `app_notifications` is a thin newer table with
+// only target_audience. Until you've confirmed which one the app queries,
+// broadcasts are written to BOTH. Set false once confirmed.
+// NOTE: fix-part4.sql §2 installs a DB trigger that mirrors
+// app_notifications -> notifications automatically. Once that trigger is in,
+// set this to false or every broadcast appears twice.
+// We now know the member app's inbox reads `app_notifications` only, so
+// mirroring broadcasts into `notifications` buys no delivery — it just creates
+// a second row that shows up in this history as a duplicate. Left as a switch
+// in case the read path changes; default is OFF.
+var MIRROR_BROADCASTS = false;
 
 var typeConfig = {
   info:    { class: 'type-info',    bg: 'bg-blue-50',  color: 'text-blue-600',  icon: 'info' },
@@ -701,6 +726,7 @@ async function sendMessage(e) {
   };
 
   var res, table;
+  var mirrorId = false;
 
   if (currentMode === 'broadcast') {
     var audType = document.querySelector('input[name="audience"]:checked').value;
@@ -710,6 +736,14 @@ async function sendMessage(e) {
     table = 'app_notifications';
   } else {
     data.target_user_id = targetUserId;
+    // FIX: `category` has a column DEFAULT of 'broadcast'. The original never
+    // set it, so every 1:1 message was stamped category='broadcast' and any
+    // app query filtering category='personal' silently skipped it. Same for
+    // status / sent_by / read_by.
+    data.category = 'personal';
+    data.status   = 'sent';
+    data.sent_by  = currentUser.id;
+    data.read_by  = [];
     table = 'notifications';
   }
 
@@ -721,6 +755,30 @@ async function sendMessage(e) {
     btn.innerHTML = '<span class="material-symbols-outlined">send</span> Deploy Message';
     showToast('Error: ' + res.error.message);
     return;
+  }
+
+  // Mirror the broadcast into `notifications` (the table the member app
+  // most likely reads). Harmless if the app reads app_notifications instead —
+  // at worst an unused row; at best it's the fix.
+  if (MIRROR_BROADCASTS && currentMode === 'broadcast') {
+    var mirror = {
+      title: data.title,
+      message: data.message,
+      type: data.type,
+      category: 'broadcast',
+      status: 'sent',
+      target_user_id: null,
+      target_criteria: data.target_audience,
+      action_label: data.action_label,
+      action_url: data.action_url,
+      expires_at: data.expires_at,
+      created_by: currentUser.id,
+      sent_by: currentUser.id,
+      read_by: []
+    };
+    var mres = await supabaseClient.from('notifications').insert([mirror]);
+    if (mres.error) console.warn('[notifications] mirror insert failed: ' + mres.error.message);
+    else mirrorId = true;
   }
 
   // NEW: read-back check. The insert can succeed while RLS makes the row
@@ -808,8 +866,32 @@ async function loadHistory() {
     if (r.error) console.warn('[notifications] history query failed:', r.error.message);
   });
 
-  var broadcasts = (results[0].data || []).map(function(x) { return Object.assign({}, x, { _mode: 'broadcast' }); });
-  var personal = (results[1].data || []).map(function(x) { return Object.assign({}, x, { _mode: 'personal' }); });
+  var bRows = results[0].data || [];
+  var nRows = results[1].data || [];
+
+  // FIX: this used to label every row by WHICH TABLE it came from, so a
+  // broadcast mirrored into `notifications` appeared twice — once badged
+  // BROADCAST, once badged PERSONAL — even though nobody had been selected.
+  // Broadcasts are canonical in app_notifications. Label by `category` and
+  // drop mirror copies of a broadcast we're already showing.
+  var keyOf = function(r) { return (r.title || '') + '|' + (r.message || ''); };
+  var seen = {};
+  var broadcasts = bRows.map(function(x) {
+    seen[keyOf(x)] = true;
+    return Object.assign({}, x, { _mode: 'broadcast' });
+  });
+
+  var personal = [];
+  nRows.forEach(function(x) {
+    var cat = x.category || 'personal';
+    if (cat === 'broadcast') {
+      if (seen[keyOf(x)]) return;            // mirror copy — already listed
+      seen[keyOf(x)] = true;
+      broadcasts.push(Object.assign({}, x, { _mode: 'broadcast' }));
+    } else {
+      personal.push(Object.assign({}, x, { _mode: 'personal' }));
+    }
+  });
 
   var combined = broadcasts.concat(personal).sort(function(a, b) {
     return new Date(b.created_at) - new Date(a.created_at);
@@ -909,6 +991,6 @@ function escapeHtml(s) {
 
 init();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a63640ec88dbf8b4',t:'MTc5NjE3MTc0Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a63640ec88dbf8b4',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
