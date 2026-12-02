@@ -124,6 +124,7 @@ var supabaseClient = supabase.createClient(
 
 var currentUser = null, userTier = 'free'
 var allNotifications = [], archivedNotifications = [], readMap = {}
+var personalNotifications = []   // 1:1 rows from `notifications`
 var currentFilter = 'unread' 
 
 var catConfig = {
@@ -154,8 +155,36 @@ async function init() {
     return true
   })
 
-  allNotifications = valid.filter(x => !(readMap[x.id] && readMap[x.id].archived_at))
-  archivedNotifications = valid.filter(x => readMap[x.id] && readMap[x.id].archived_at)
+  // ── PERSONAL (1:1) MESSAGES ──────────────────────────────────────
+  // `notifications` is a separate per-recipient table with its own read
+  // tracking (the read_by uuid[] on the row). This inbox used to ignore it
+  // completely, so admin DMs were written correctly and never displayed.
+  var pn = await supabaseClient
+    .from('notifications')
+    .select('*')
+    .eq('target_user_id', currentUser.id)
+    .order('created_at', { ascending: false })
+
+  if (pn.error) console.warn('[inbox] personal fetch failed:', pn.error.message)
+
+  personalNotifications = (pn.data || [])
+    .filter(function (x) {
+      return !(x.expires_at && new Date(x.expires_at) < new Date())
+    })
+    .map(function (x) {
+      var rb = x.read_by
+      if (typeof rb === 'string') { try { rb = JSON.parse(rb) } catch (e) { rb = [] } }
+      var alreadyRead = Array.isArray(rb) && rb.indexOf(currentUser.id) !== -1
+      readMap[x.id] = { _src: 'personal', read_at: alreadyRead ? (x.created_at || 'read') : null }
+      return Object.assign({}, x, { _src: 'personal' })
+    })
+
+  var merged = valid.concat(personalNotifications).sort(function (a, b) {
+    return new Date(b.created_at) - new Date(a.created_at)
+  })
+
+  allNotifications = merged.filter(x => !(readMap[x.id] && readMap[x.id].archived_at))
+  archivedNotifications = merged.filter(x => readMap[x.id] && readMap[x.id].archived_at)
 
   renderList()
 }
@@ -184,6 +213,20 @@ function buildCard(n) {
   var c = catConfig[n.type] || catConfig['info']
   var isRead = readMap[n.id] && readMap[n.id].read_at
   var isArchived = readMap[n.id] && readMap[n.id].archived_at
+
+  // Personal messages live in a different table with different rules:
+  // they can't be archived or dismissed, only read. Show a chip instead
+  // of buttons that would write to notification_reads and 404.
+  var actionsHtml = n._src === 'personal'
+    ? '<span class="text-[10px] font-bold text-outline uppercase tracking-wider">Direct</span>'
+    : '<div class="flex items-center gap-4">'
+      + '<button onclick="toggleArchive(\'' + n.id + '\', event)" class="flex items-center gap-1 text-[11px] font-bold text-outline hover:text-primary transition-colors">'
+      + '<span class="material-symbols-outlined text-[15px]">' + (isArchived ? 'unarchive' : 'archive') + '</span> ' + (isArchived ? 'RESTORE' : 'ARCHIVE')
+      + '</button>'
+      + '<button onclick="delNotif(\'' + n.id + '\', event)" class="flex items-center gap-1 text-[11px] font-bold text-outline hover:text-red-500 transition-colors">'
+      + '<span class="material-symbols-outlined text-[15px]">delete</span> DELETE'
+      + '</button>'
+      + '</div>';
   
   var btn = n.action_url ? `<a href="${n.action_url}" class="text-xs font-bold text-primary bg-primary/10 px-3 py-1.5 rounded-lg">${n.action_label}</a>` : `<div></div>`
 
@@ -204,14 +247,7 @@ function buildCard(n) {
       
       <div class="mt-4 pt-3 border-t border-surface-c flex justify-between items-center">
         ${btn}
-        <div class="flex items-center gap-4">
-          <button onclick="toggleArchive('${n.id}', event)" class="flex items-center gap-1 text-[11px] font-bold text-outline hover:text-primary transition-colors">
-            <span class="material-symbols-outlined text-[15px]">${isArchived?'unarchive':'archive'}</span> ${isArchived?'RESTORE':'ARCHIVE'}
-          </button>
-          <button onclick="delNotif('${n.id}', event)" class="flex items-center gap-1 text-[11px] font-bold text-outline hover:text-red-500 transition-colors">
-            <span class="material-symbols-outlined text-[15px]">delete</span> DELETE
-          </button>
-        </div>
+        ${actionsHtml}
       </div>
     </div>`
 }
@@ -236,6 +272,7 @@ async function markRead(id) {
 
 async function toggleArchive(id, e) {
   e.stopPropagation() 
+  if (readMap[id] && readMap[id]._src === 'personal') return
   readMap[id] = readMap[id] || {}
   
   if (readMap[id].archived_at) {
@@ -254,6 +291,7 @@ async function toggleArchive(id, e) {
 
 async function delNotif(id, e) {
   e.stopPropagation()
+  if (readMap[id] && readMap[id]._src === 'personal') return
   readMap[id] = readMap[id] || {}; readMap[id].dismissed_at = new Date().toISOString()
   allNotifications = allNotifications.filter(x => x.id !== id)
   archivedNotifications = archivedNotifications.filter(x => x.id !== id)
@@ -273,6 +311,8 @@ async function markAllRead() {
 }
 
 async function saveDb(id) {
+  if (readMap[id] && readMap[id]._src === 'personal') return savePersonalRead(id)
+
   var { error } = await supabaseClient.from('notification_reads').upsert({
     user_id: currentUser.id,
     notification_id: id,
@@ -282,6 +322,21 @@ async function saveDb(id) {
   }, { onConflict: 'user_id,notification_id' })
   
   if (error) console.error("❌ DB Save Failed for ID:", id, error.message)
+}
+
+// Personal read state lives on the row itself (read_by uuid[]), so DMs
+// never touch notification_reads and never need a FK to app_notifications.
+async function savePersonalRead(id) {
+  var row = personalNotifications.find(x => x.id === id)
+  if (!row) return
+  var rb = row.read_by
+  if (typeof rb === 'string') { try { rb = JSON.parse(rb) } catch (e) { rb = [] } }
+  if (!Array.isArray(rb)) rb = []
+  if (rb.indexOf(currentUser.id) !== -1) return
+  rb.push(currentUser.id)
+  var { error } = await supabaseClient.from('notifications').update({ read_by: rb }).eq('id', id)
+  if (error) console.error("❌ Personal read save failed:", error.message)
+  else row.read_by = rb
 }
 
 function updateBadges() {
