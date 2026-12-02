@@ -4,56 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="GSTW">
-  <meta name="theme-color" content="#0e0e0c">
-  <title>Go Spread The Word</title>
-
-  <link rel="manifest" href="/manifest.json">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="nav.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-      rel="stylesheet" />
+  <title>Notifications — Go Spread The Word</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <link rel="icon" type="image/x-icon" href="/images/favicon/favicon.ico">
-  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/favicon-16.png">
-  <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png">
+
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
             'surface':'#fbf9f4','surface-cl':'#ffffff','surface-clow':'#f5f4ed',
-            'surface-c':'#efeee7','surface-chigh':'#e9e8e1',
-            'on-surface':'#31332e','on-surface-variant':'#5e6059',
-            'inverse-surface':'#0e0e0c','inverse-on-surface':'#9e9d99',
-            'outline':'#7a7b75','outline-variant':'#b2b2ab',
-            'primary':'#3d6285','on-primary':'#f7f9ff',
-            'primary-container':'#b0d5fe','on-primary-container':'#234a6c',
-            'inverse-primary':'#b0d5fe',
-            'secondary':'#41637c','on-secondary':'#f6f9ff',
-            'secondary-container':'#cae6ff',
-            'tertiary':'#ad332b','on-tertiary':'#fff7f6',
-            'tertiary-container':'#fe6d60',
-            'primary-dim':'#305678','secondary-dim':'#355670',
-            'tertiary-dim':'#9d2621',
-            'background':'#fbf9f4','on-background':'#31332e',
+            'surface-c':'#efeee7','on-surface':'#31332e','on-surface-variant':'#5e6059',
+            'outline':'#7a7b75','primary':'#3d6285','on-primary':'#f7f9ff',
           },
-          fontFamily: {
+          fontFamily:{
             'headline':['Plus Jakarta Sans','sans-serif'],
             'body':['Manrope','sans-serif'],
-            'quote':['Lora','serif'],
-          },
-          boxShadow: {
-            'ambient':'0 20px 40px rgba(49,51,46,0.05)',
-            'float':'0 20px 40px rgba(49,51,46,0.08)',
           },
         },
       },
@@ -61,1193 +32,333 @@
   </script>
 
   <style>
-    html,body{background-color:#0e0e0c}
-    body{
-      font-family:'Manrope',sans-serif;
-      -webkit-tap-highlight-color:transparent;
-      -webkit-font-smoothing:antialiased;
-      min-height:100dvh;
-      color:#fff;
-    }
+    body{font-family:'Manrope',sans-serif;background:#fbf9f4;color:#31332e;-webkit-tap-highlight-color:transparent;min-height:100dvh;letter-spacing:-0.005em}
     .font-headline{font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-0.02em}
-    .font-quote{font-family:'Lora',serif}
     .material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;display:inline-block;line-height:1}
-    .filled{font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24}
     ::-webkit-scrollbar{display:none}
-    body{-ms-overflow-style:none;scrollbar-width:none}
 
-    .signature-gradient{background:linear-gradient(135deg,#3d6285,#6b9bc3)}
-
-    /* Background image layer */
-    .hero-bg{position:fixed;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;z-index:0;opacity:0;transition:opacity 0.8s ease}
-    .hero-bg.loaded{opacity:1}
-
-    /* Dark gradient overlay */
-    .hero-overlay{position:fixed;inset:0;background:linear-gradient(180deg,rgba(14,14,12,0.50) 0%,rgba(14,14,12,0.30) 30%,rgba(14,14,12,0.70) 70%,rgba(14,14,12,0.95) 100%);z-index:1;pointer-events:none}
-
-    .content-layer{position:relative;z-index:2}
-
-    /* Background image & video layers */
-    .hero-bg{position:fixed;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;z-index:0;opacity:0;transition:opacity 0.8s ease}
-    .hero-bg.loaded{opacity:1}
-    .hero-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:0;transition:opacity 0.8s ease}
-    .hero-video.loaded{opacity:1}
-
-    /* ── QUOTE ENTRANCE ── */
-    @keyframes markDrop{
-      0%{opacity:0;transform:translateY(-24px) scale(0.7)}
-      60%{opacity:1;transform:translateY(6px) scale(1.05)}
-      100%{opacity:1;transform:translateY(0) scale(1)}
-    }
-    .anim-mark{opacity:0}
-    .anim-mark.go{animation:markDrop 0.9s cubic-bezier(0.34,1.56,0.64,1) forwards}
-
-    @keyframes blurFloatUp{
-      0%{opacity:0;filter:blur(12px);transform:translateY(24px)}
-      100%{opacity:1;filter:blur(0);transform:translateY(0)}
-    }
-    .anim-quote{opacity:0}
-    .anim-quote.go{animation:blurFloatUp 1.4s cubic-bezier(0.22,1,0.36,1) forwards}
-
-    @keyframes sourceSlide{0%{opacity:0;transform:translateX(-16px)}100%{opacity:1;transform:translateX(0)}}
-    @keyframes lineDraw{0%{width:0}100%{width:40px}}
-    .anim-source{opacity:0}
-    .anim-source.go{animation:sourceSlide 0.8s cubic-bezier(0.22,1,0.36,1) forwards}
-    .anim-line{width:0}
-    .anim-line.go{animation:lineDraw 0.7s cubic-bezier(0.22,1,0.36,1) forwards}
-
-    /* Breathing idle */
-    @keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-    .breathing{animation:breathe 6s ease-in-out infinite}
-
-    /* CTA + secondary fade in */
-    @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-    .anim-cta{opacity:0}
-    .anim-cta.go{animation:fadeUp 0.8s ease-out forwards}
-    .anim-actions{opacity:0}
-    .anim-actions.go{animation:fadeUp 0.8s ease-out forwards}
-
-    /* CTA ambient glow */
-    @keyframes ctaGlow{
-      0%,100%{box-shadow:0 4px 20px rgba(61,98,133,0.25)}
-      50%{box-shadow:0 8px 32px rgba(61,98,133,0.45)}
-    }
-    .cta-pulse{animation:ctaGlow 3.5s ease-in-out infinite}
-
-    /* Arrow slide */
-    @keyframes arrowSlide{
-      0%,88%,100%{transform:translateX(0)}
-      92%{transform:translateX(3px)}
-      96%{transform:translateX(0)}
-    }
-    .cta-arrow{
-      display:inline-block;
-      animation:arrowSlide 5s ease-in-out infinite;
-      animation-delay:3s;
-    }
-
-    /* Text shadows */
-    .text-shadow-soft{text-shadow:0 2px 12px rgba(0,0,0,0.6)}
-    .text-shadow-strong{text-shadow:0 4px 20px rgba(0,0,0,0.8),0 2px 6px rgba(0,0,0,0.5)}
-
-    /* Action buttons — secondary row */
-    .action-icon-btn{
-      display:flex;
-      flex-direction:column;
-      align-items:center;
-      gap:6px;
-      padding:8px 14px;
-      transition:transform 0.15s ease;
-      -webkit-tap-highlight-color:transparent;
-    }
-    .action-icon-btn:active{transform:scale(0.92)}
-    .action-icon-circle{
-      width:44px;height:44px;
-      border-radius:50%;
-      background:rgba(255,255,255,0.12);
-      backdrop-filter:blur(12px);
-      -webkit-backdrop-filter:blur(12px);
-      border:1px solid rgba(255,255,255,0.15);
+    .glass-header{background:rgba(251,249,244,0.85);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);}
+    
+    /* Header Dot */
+    .header-dot{
+      position:absolute;top:8px;right:8px;
+      min-width:16px;height:16px;padding:0 4px;
+      background:#ad332b;color:white;
+      border-radius:99px;font-size:10px;font-weight:800;
       display:flex;align-items:center;justify-content:center;
-      color:#ffffff;
-      transition:all 0.2s ease;
-    }
-    .action-icon-btn:hover .action-icon-circle{
-      background:rgba(255,255,255,0.18);
-    }
-    .action-icon-label{
-      font-family:'Manrope',sans-serif;
-      font-size:11px;
-      font-weight:600;
-      color:rgba(255,255,255,0.75);
-      text-shadow:0 2px 8px rgba(0,0,0,0.6);
+      border:2px solid #fbf9f4;
     }
 
-    /* Like button — filled state */
-    .action-icon-circle.liked{
-      background:rgba(173,51,43,0.85);
-      border-color:rgba(255,255,255,0.3);
+    /* Filter tabs */
+    .filter-tab{
+      padding:7px 14px;border-radius:99px;font-size:12px;font-weight:700;
+      color:#5e6059;background:#f5f4ed;transition:all 0.15s ease;
+      white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:6px;
     }
-    @keyframes heartPop{
-      0%{transform:scale(1)}
-      30%{transform:scale(1.3)}
-      60%{transform:scale(0.95)}
-      100%{transform:scale(1)}
-    }
-    .heart-pop{animation:heartPop 0.5s cubic-bezier(0.34,1.56,0.64,1)}
+    .filter-tab.active{background:#3d6285;color:#f7f9ff}
+    .tab-count{background:rgba(0,0,0,0.08);padding:1px 6px;border-radius:99px;font-size:10px;font-weight:800;}
+    .filter-tab.active .tab-count{background:rgba(255,255,255,0.25)}
 
-    /* Context modal */
-    .modal-inner{max-height:85dvh;overflow-y:auto;-ms-overflow-style:none;scrollbar-width:none}
-    .modal-inner::-webkit-scrollbar{display:none}
-
-    @keyframes modalSlideUp {
-      0% { transform: translateY(100%); }
-      100% { transform: translateY(0); }
+    /* Notification card */
+    .notif-card{
+      border-radius:16px;background:#ffffff;border-left:3px solid transparent;
+      box-shadow:0 2px 8px rgba(49,51,46,0.03);
     }
-    @keyframes modalSlideDown {
-      0% { transform: translateY(0); }
-      100% { transform: translateY(100%); }
-    }
-    @keyframes modalOverlayIn {
-      0% { opacity: 0; }
-      100% { opacity: 1; }
-    }
-    @keyframes modalOverlayOut {
-      0% { opacity: 1; }
-      100% { opacity: 0; }
-    }
-
-    #contextModal {opacity: 0;pointer-events: none;}
-    #contextModal.modal-open {opacity: 1;pointer-events: auto;animation: modalOverlayIn 0.3s ease-out forwards;}
-    #contextModal.modal-closing {animation: modalOverlayOut 0.25s ease-in forwards;pointer-events: none;}
-    #contextModal .modal-panel {transform: translateY(100%);}
-    #contextModal.modal-open .modal-panel {animation: modalSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;}
-    #contextModal.modal-closing .modal-panel {animation: modalSlideDown 0.3s ease-in forwards;}
-
-    /* Success modal — matches editor */
-    @keyframes confettiBurst{0%{transform:scale(0.8);opacity:0}50%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
-    .success-logo-animate{animation:confettiBurst 0.5s cubic-bezier(0.34,1.56,0.64,1) both}
-    .quick-action{
-      display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;
-      border-radius:14px;transition:all 0.18s ease;font-weight:700;font-size:14px;
-    }
-    .quick-action:active{transform:scale(0.97)}
-    .quick-action-share{background:#3d6285;color:#f7f9ff}
-    .quick-action-impact{background:#efeee7;color:#31332e}
-
-    .glass-nav-dark{background:rgba(14,14,12,0.90);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
-    .app-container{max-width:430px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;position:relative}
-
-    /* Complete Profile Banner */
-    @keyframes bannerSlide{from{transform:translateY(-100%)}to{transform:translateY(0)}}
-    .profile-banner-enter{animation:bannerSlide 0.4s cubic-bezier(0.16,1,0.3,1) forwards}
+    .notif-card.read{background:#f5f4ed;opacity:0.85;box-shadow:none}
+    
+    /* Types */
+    .type-info{border-left-color:#3b82f6}
+    .type-success{border-left-color:#10b981}
+    .type-warning{border-left-color:#f59e0b}
+    .type-alert{border-left-color:#ef4444}
+    
+    .unread-dot{width:8px;height:8px;border-radius:50%;background:#3d6285;flex-shrink:0}
   </style>
 </head>
 
-<script src="nav.js"></script>
-
 <body>
 
-<!-- BACKGROUND LAYERS -->
-<div id="heroBg" class="hero-bg"></div>
-<video id="heroVideo" class="hero-video hidden" autoplay loop muted playsinline webkit-playsinline></video>
-<div class="hero-overlay"></div>
-
-<!-- COMPLETE PROFILE BANNER -->
-<div id="completeProfileBanner" class="hidden fixed top-0 left-0 right-0 z-50 signature-gradient shadow-ambient">
-  <div class="max-w-[430px] mx-auto px-4 py-3 flex items-center gap-3" style="padding-top:max(12px,env(safe-area-inset-top))">
-    <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
-      <span class="material-symbols-outlined text-white filled" style="font-size:20px;">account_circle</span>
-    </div>
-    <div class="flex-1 min-w-0">
-      <p class="font-headline font-bold text-white text-sm leading-tight">Complete your profile</p>
-      <p id="bannerMessage" class="font-body text-white/80 text-xs mt-0.5">Add your nickname and preferences</p>
-    </div>
-    <a href="edit-profile.html" class="px-3 py-1.5 bg-white text-primary font-body font-bold text-xs rounded-lg active:scale-95 transition-transform whitespace-nowrap">
-      Update
-    </a>
-    <button onclick="dismissProfileBanner()" class="w-8 h-8 flex items-center justify-center text-white/60 hover:text-white active:scale-90 transition-all">
-      <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+<header class="fixed top-0 w-full z-50 glass-header border-b border-surface-c/50">
+  <div class="max-w-[430px] mx-auto px-5 pt-10 pb-3 flex items-center justify-between">
+    <button onclick="goBack()" class="w-10 h-10 flex items-center justify-center text-on-surface-variant hover:bg-surface-clow active:scale-90 transition-all rounded-full">
+      <span class="material-symbols-outlined text-[22px]">arrow_back</span>
+    </button>
+    <h1 id="headerTitle" class="font-headline font-semibold text-on-surface relative" style="font-size:18px;line-height:28px;">Notifications</h1>
+    <button id="markAllBtn" onclick="markAllRead()" class="w-10 h-10 flex items-center justify-center text-primary hover:bg-surface-clow active:scale-90 transition-all rounded-full" title="Mark all read">
+      <span class="material-symbols-outlined text-[20px]">done_all</span>
     </button>
   </div>
-</div>
+</header>
 
-<div class="app-container content-layer">
+<!-- BIG BOTTOM PADDING to fix cutoff -->
+<main class="pt-28 pb-48 px-5 max-w-[430px] mx-auto min-h-screen">
 
-  <!-- MAIN -->
-  <main class="flex-1 px-8 pt-16 pb-32 flex flex-col">
-
-    <!-- Empty breathing space -->
-    <div class="flex-[2]"></div>
-
-    <!-- THE WORD -->
-    <section>
-      <div id="quoteBlock">
-        <span id="animMark" class="anim-mark font-quote text-primary-container/60 text-[72px] leading-none block -mb-4 -ml-1 text-shadow-soft">"</span>
-        <p id="quoteText"
-          class="anim-quote font-quote text-white leading-[1.4] mb-6 text-shadow-strong"
-          style="font-size:26px;font-weight:500;">
-        </p>
-        <div class="flex items-center gap-3">
-          <div id="animLine" class="anim-line h-px bg-primary-container/60"></div>
-          <p id="quoteRef"
-            class="anim-source font-headline font-bold text-primary-container tracking-[0.15em] uppercase text-shadow-soft"
-            style="font-size:12px;"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Flexible space before CTAs -->
-    <div class="flex-[5]"></div>
-
-    <!-- ═══ ACTION ZONE ═══ -->
-    <section class="flex flex-col items-center gap-5">
-
-           <!-- Row 1: Three secondary icons -->
-      <div id="secondaryActions" class="anim-actions flex items-center justify-center gap-2">
-
-        <!-- Like -->
-        <button id="likeBtn" onclick="handleLike()" class="action-icon-btn">
-          <div id="likeCircle" class="action-icon-circle">
-            <span id="likeIcon" class="material-symbols-outlined" style="font-size:22px;">favorite</span>
-          </div>
-          <span class="action-icon-label">Like</span>
-        </button>
-
-        <!-- Context -->
-        <button id="contextBtn" onclick="openContext()" class="action-icon-btn">
-          <div class="action-icon-circle">
-            <span class="material-symbols-outlined" style="font-size:22px;">menu_book</span>
-          </div>
-          <span class="action-icon-label">Context</span>
-        </button>
-
-        <!-- Share (instant) -->
-        <button id="quickShareBtn" onclick="handleQuickShare()" class="action-icon-btn">
-          <div class="action-icon-circle">
-            <span id="quickShareIcon" class="material-symbols-outlined" style="font-size:22px;">ios_share</span>
-          </div>
-          <span class="action-icon-label">Share</span>
-        </button>
-
-      </div>
-
-      <!-- Row 2: Primary CTA -->
-      <button id="ctaBtn" onclick="handleCta()"
-        class="anim-cta w-full h-14 rounded-xl signature-gradient text-on-primary font-headline
-        font-bold active:scale-[0.97] transition-transform
-        flex items-center justify-center gap-2 mt-2"
-        style="font-size:16px;">
-        <span>Spread The Word</span>
-        <span id="ctaArrow" class="cta-arrow" style="font-size:18px;line-height:1;">→</span>
-      </button>
-
-    </section>
-
-  </main>
-
-  <!-- ── Bottom Nav (Dark theme for home) ── -->
-<nav id="bottom-nav"
-     class="fixed bottom-0 inset-x-0 z-40 glass-nav-dark
-            safe-area-bottom"
-     style="padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);border-top:1px solid rgba(255,255,255,0.08);">
-  <div class="max-w-lg mx-auto flex items-center justify-around
-              h-16 px-2">
-
-    <!-- Home -->
-    <a href="index.html" data-nav="home"
-       class="bottom-nav-item flex flex-col items-center gap-0.5
-              transition-colors duration-200 py-1.5 px-3 rounded-xl">
-      <span class="ms bottom-nav-icon"
-            style="font-size:1.35rem;color:#ffffff;">home</span>
-      <span class="font-body text-[10px] font-600 bottom-nav-label"
-            style="color:#ffffff;">
-        Home
-      </span>
-    </a>
-
-    <!-- Library -->
-    <a href="library.html" data-nav="library"
-       class="bottom-nav-item flex flex-col items-center gap-0.5
-              transition-colors duration-200 py-1.5 px-3 rounded-xl">
-      <span class="ms bottom-nav-icon"
-            style="font-size:1.35rem;color:rgba(255,255,255,0.55);">auto_stories</span>
-      <span class="font-body text-[10px] font-600 bottom-nav-label"
-            style="color:rgba(255,255,255,0.55);">
-        Library
-      </span>
-    </a>
-
-    <!-- Missions -->
-    <a href="cause.html" data-nav="missions"
-       class="bottom-nav-item flex flex-col items-center gap-0.5
-              transition-colors duration-200 py-1.5 px-3 rounded-xl">
-      <span class="ms bottom-nav-icon"
-            style="font-size:1.35rem;color:rgba(255,255,255,0.55);">volunteer_activism</span>
-      <span class="font-body text-[10px] font-600 bottom-nav-label"
-            style="color:rgba(255,255,255,0.55);">
-        Missions
-      </span>
-    </a>
-
-    <!-- Impact -->
-    <a href="impact.html" data-nav="impact"
-       class="bottom-nav-item flex flex-col items-center gap-0.5
-              transition-colors duration-200 py-1.5 px-3 rounded-xl">
-      <span class="ms bottom-nav-icon"
-            style="font-size:1.35rem;color:rgba(255,255,255,0.55);">bar_chart</span>
-      <span class="font-body text-[10px] font-600 bottom-nav-label"
-            style="color:rgba(255,255,255,0.55);">
-        Impact
-      </span>
-    </a>
-
-    <!-- Profile -->
-    <a href="profile.html" data-nav="profile"
-       class="bottom-nav-item flex flex-col items-center gap-0.5
-              transition-colors duration-200 py-1.5 px-3 rounded-xl">
-      <span class="ms bottom-nav-icon"
-            style="font-size:1.35rem;color:rgba(255,255,255,0.55);">person</span>
-      <span class="font-body text-[10px] font-600 bottom-nav-label"
-            style="color:rgba(255,255,255,0.55);">
-        Profile
-      </span>
-    </a>
-
-  </div>
-</nav>
-
-</div>
-
-<!-- CONTEXT MODAL -->
-<div id="contextModal"
-  class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-end justify-center"
-  onclick="closeContext()">
-  <div class="modal-panel w-full max-w-[430px] bg-white rounded-t-3xl modal-inner"
-    onclick="event.stopPropagation()">
-    <div class="p-6 space-y-5">
-      <div class="w-10 h-1 bg-on-surface/10 rounded-full mx-auto"></div>
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-          <span class="material-symbols-outlined text-primary text-[20px] filled">menu_book</span>
-        </div>
-        <div>
-          <h3 class="font-headline font-bold text-on-surface" style="font-size:16px;">Understanding the Context</h3>
-          <p id="contextRef" class="font-body text-on-surface-variant" style="font-size:12px;"></p>
-        </div>
-      </div>
-      <div>
-        <p class="font-body font-semibold text-primary uppercase tracking-widest mb-2" style="font-size:10px;">Context</p>
-        <p id="contextText" class="font-body text-on-surface-variant leading-relaxed" style="font-size:14px;"></p>
-      </div>
-      <button onclick="closeContext()"
-        class="w-full py-3 bg-surface-c text-on-surface-variant font-body font-semibold rounded-xl
-        active:scale-[0.98] transition-transform"
-        style="font-size:14px;">
-        Close
-      </button>
+  <section class="mb-5">
+    <div class="flex gap-2 overflow-x-auto pb-1" style="-ms-overflow-style:none;scrollbar-width:none">
+      <button onclick="setFilter('unread',this)" class="filter-tab active">Unread <span id="count-unread" class="tab-count hidden">0</span></button>
+      <button onclick="setFilter('all',this)" class="filter-tab">All <span id="count-all" class="tab-count hidden">0</span></button>
+      <button onclick="setFilter('info',this)" class="filter-tab">Info</button>
+      <button onclick="setFilter('success',this)" class="filter-tab">Success</button>
+      <button onclick="setFilter('warning',this)" class="filter-tab">Warning</button>
+      <button onclick="setFilter('alert',this)" class="filter-tab">Alerts</button>
+      <button onclick="setFilter('archived',this)" class="filter-tab">Archived <span id="count-archived" class="tab-count hidden">0</span></button>
     </div>
-  </div>
-</div>
+  </section>
 
-<!-- SUCCESS MODAL (match editor) -->
-<div id="successModal" class="hidden fixed inset-0 z-[120] flex items-end justify-center">
-  <div class="absolute inset-0 bg-inverse-surface/70 backdrop-blur-sm" onclick="closeSuccess()"></div>
-  <div class="relative w-full max-w-[430px] bg-surface-cl rounded-t-3xl" style="max-height:92vh;overflow-y:auto;">
-    <div class="p-6 pb-8" style="padding-bottom:max(32px,env(safe-area-inset-bottom))">
-      <div class="w-10 h-1 bg-outline-variant/30 rounded-full mx-auto mb-5"></div>
+  <div id="notifContainer" class="space-y-3"></div>
 
-      <div class="flex justify-center mb-5">
-        <div class="success-logo-animate w-20 h-20 rounded-2xl signature-gradient shadow-float flex items-center justify-center">
-          <span class="font-headline font-black text-on-primary tracking-tight" style="font-size:22px;letter-spacing:-0.03em;">GSTW</span>
-        </div>
-      </div>
-
-      <h2 class="text-center font-headline font-extrabold text-on-surface mb-1" style="font-size:24px;">Word Shared!</h2>
-      <p id="successDesc" class="text-center font-body text-on-surface-variant mb-6" style="font-size:15px;">
-        You planted another seed 🌱
-      </p>
-
-      <div class="bg-surface-chigh rounded-xl p-3 flex items-center gap-3 mb-5">
-        <span class="material-symbols-outlined text-primary text-[18px] filled flex-shrink-0">check_circle</span>
-        <div>
-          <p class="font-body font-semibold text-primary" style="font-size:13px;">Caption copied to clipboard</p>
-          <p class="font-body text-on-surface-variant" style="font-size:11px;">Paste it when you post on any platform</p>
-        </div>
-      </div>
-
-      <p class="font-body text-on-surface-variant font-semibold mb-2" style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;">Quick Actions</p>
-      <div class="flex flex-col gap-2 mb-5">
-        <button onclick="saveImageAndClose()" class="quick-action" style="background:#f5f4ed;color:#31332e;">
-          <span class="material-symbols-outlined text-[20px]" style="color:#3d6285">download</span>
-          Save image to device
-        </button>
-        <button onclick="goToImpact()" class="quick-action" style="background:#efeee7;color:#31332e;">
-          <span class="material-symbols-outlined text-[20px]" style="color:#3d6285">analytics</span>
-          See your impact
-        </button>
-      </div>
-
-      <button onclick="closeSuccess()" class="w-full py-3 text-on-surface-variant font-body font-semibold rounded-xl" style="font-size:14px;">
-        Close
-      </button>
+  <div id="emptyState" class="hidden text-center py-16">
+    <div class="w-16 h-16 rounded-2xl bg-surface-clow flex items-center justify-center mx-auto mb-4">
+      <span id="emptyIcon" class="material-symbols-outlined text-outline text-[32px]">done_all</span>
     </div>
+    <h3 id="emptyTitle" class="font-headline font-bold text-on-surface mb-1" style="font-size:18px;">You're all caught up</h3>
+    <p id="emptyMsg" class="font-body text-on-surface-variant" style="font-size:14px;">No unread notifications</p>
   </div>
-</div>
+</main>
+
 <script>
 var supabaseClient = supabase.createClient(
   'https://nhymadutuhpjgkiurify.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5oeW1hZHV0dWhwamdraXVyaWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5OTI5NzgsImV4cCI6MjA5NTU2ODk3OH0.kC5Ytuoi8Sy97ZTSZ8lEWeH1rngcbeHSxobOMIQahkM'
 )
 
-var DEFAULT_HERO = '/images/default-hero.jpg'
-var currentQuoteContext = null
-var currentQuote = null
-var userProfile = null
-var isFreeUser = false
-var isLiked = false
-var quickShareImageFile = null
-var quickShareImageDataUrl = null
+var currentUser = null, userTier = 'free'
+var allNotifications = [], archivedNotifications = [], readMap = {}
+var personalNotifications = []   // 1:1 rows from `notifications`
+var currentFilter = 'unread' 
 
-function isMobileDevice(){return /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)}
-function haptic(type){if(!navigator.vibrate)return;try{if(type==='light')navigator.vibrate(10);else if(type==='medium')navigator.vibrate(20);else if(type==='success')navigator.vibrate([15,40,15])}catch(e){}}
-
-// ════════════════════════════════════════════
-// AUTH
-// ════════════════════════════════════════════
-async function checkAuth() {
-  var result = await supabaseClient.auth.getSession()
-  if (!result.data || !result.data.session) { window.location.href = 'login.html'; return null }
-  return result.data.session.user
+var catConfig = {
+  info:      { icon:'info',         bg:'bg-blue-50',    color:'text-blue-600',  typeClass:'type-info' },
+  success:   { icon:'check_circle', bg:'bg-green-50',   color:'text-green-600', typeClass:'type-success' },
+  warning:   { icon:'warning',      bg:'bg-amber-50',   color:'text-amber-600', typeClass:'type-warning' },
+  alert:     { icon:'campaign',     bg:'bg-red-50',     color:'text-red-600',   typeClass:'type-alert' }
 }
 
-// ════════════════════════════════════════════
-// COMPLETE PROFILE BANNER
-// ════════════════════════════════════════════
-async function checkProfileComplete() {
-  if (!userProfile) return
+async function init() {
+  var s = await supabaseClient.auth.getSession()
+  if (!s.data.session) return window.location.href = 'login.html'
+  currentUser = s.data.session.user
+
+  var p = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).maybeSingle()
+  userTier = p.data?.subscription_tier || p.data?.tier || 'free'
+
+  var r = await supabaseClient.from('notification_reads').select('*').eq('user_id', currentUser.id)
+  ;(r.data || []).forEach(x => readMap[x.notification_id] = x)
+
+  var n = await supabaseClient.from('app_notifications').select('*').order('created_at', { ascending: false })
   
-  try {
-    // Check what's missing
-    var missing = []
-    if (!userProfile.nickname) missing.push('nickname')
-    if (!userProfile.gender) missing.push('gender')
-    if (!userProfile.country) missing.push('country')
-    
-    // Check if user dismissed this banner
-    var dismissed = localStorage.getItem('profile_banner_dismissed')
-    
-    if (dismissed) {
-      var dismissedTime = parseInt(dismissed)
-      var sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000)
-      if (dismissedTime < sevenDaysAgo) {
-        localStorage.removeItem('profile_banner_dismissed')
-        dismissed = null
-      }
-    }
-    
-    if (missing.length > 0 && !dismissed) {
-      showProfileBanner(missing)
-    }
-  } catch(e) {
-    console.error('Profile check failed:', e)
-  }
-}
+  var valid = (n.data || []).filter(b => {
+    var aud = typeof b.target_audience === 'string' ? JSON.parse(b.target_audience) : b.target_audience
+    if (aud && aud.type === 'tier' && aud.value !== userTier) return false
+    if (b.expires_at && new Date(b.expires_at) < new Date()) return false
+    if (readMap[b.id] && readMap[b.id].dismissed_at) return false
+    return true
+  })
 
-function showProfileBanner(missingFields) {
-  var banner = document.getElementById('completeProfileBanner')
-  var message = document.getElementById('bannerMessage')
-  
-  if (!banner || !message) return
-  
-  // Customize message based on what's missing
-  var fieldNames = missingFields.map(function(f) {
-    if (f === 'nickname') return 'nickname'
-    if (f === 'gender') return 'avatar preference'
-    if (f === 'country') return 'location'
-    return f
-  }).join(' and ')
-  
-  message.textContent = 'Add your ' + fieldNames
-  banner.classList.remove('hidden')
-  banner.classList.add('profile-banner-enter')
-}
+  // ── PERSONAL (1:1) MESSAGES ──────────────────────────────────────
+  // `notifications` is a separate per-recipient table with its own read
+  // tracking (the read_by uuid[] on the row). This inbox used to ignore it
+  // completely, so admin DMs were written correctly and never displayed.
+  var pn = await supabaseClient
+    .from('notifications')
+    .select('*')
+    .eq('target_user_id', currentUser.id)
+    .order('created_at', { ascending: false })
 
-function dismissProfileBanner() {
-  var banner = document.getElementById('completeProfileBanner')
-  if (banner) {
-    banner.classList.add('hidden')
-    // Remember dismissal for 7 days
-    localStorage.setItem('profile_banner_dismissed', Date.now())
-  }
-}
+  if (pn.error) console.warn('[inbox] personal fetch failed:', pn.error.message)
 
-// ════════════════════════════════════════════
-// BACKGROUND LOADER (Image & Video)
-// ════════════════════════════════════════════
-function isVideoUrl(url) {
-  if (!url) return false
-  var clean = url.split('?')[0].split('#')[0].toLowerCase().trim()
-  return clean.endsWith('.mp4') || clean.endsWith('.webm') || clean.endsWith('.mov') || clean.endsWith('.m4v')
-}
-
-function setHeroBackground(url) {
-  var bg = document.getElementById('heroBg')
-  var video = document.getElementById('heroVideo')
-  if (!bg) return
-
-  if (url && isVideoUrl(url)) {
-    // Media is a Video
-    bg.classList.remove('loaded')
-    if (video) {
-      video.muted = true
-      video.defaultMuted = true
-      video.src = url
-      video.classList.remove('hidden')
-      
-      video.onloadeddata = function() {
-        video.classList.add('loaded')
-        video.play().catch(function(e) {
-          console.warn('Autoplay prevented:', e)
-        })
-      }
-      
-      video.onerror = function() {
-        console.error('Video background failed to load, falling back to image')
-        video.classList.add('hidden')
-        video.classList.remove('loaded')
-        bg.style.backgroundImage = 'url("' + DEFAULT_HERO + '")'
-        bg.classList.add('loaded')
-      }
-    }
-  } else {
-    // Media is an Image
-    if (video) {
-      video.pause()
-      video.removeAttribute('src')
-      video.classList.remove('loaded')
-      video.classList.add('hidden')
-    }
-    
-    var img = new Image()
-    img.onload = function() {
-      bg.style.backgroundImage = 'url("' + url + '")'
-      bg.classList.add('loaded')
-    }
-    img.onerror = function() {
-      bg.style.backgroundImage = 'url("' + DEFAULT_HERO + '")'
-      bg.classList.add('loaded')
-    }
-    img.src = url || DEFAULT_HERO
-  }
-}
-
-// ════════════════════════════════════════════
-// LOAD TODAY'S QUOTE
-// ════════════════════════════════════════════
-async function loadTodaysQuote() {
-  try {
-    var today = new Date()
-    var todayStr = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0')
-
-    var result = await supabaseClient
-      .from('quotes')
-      .select('*')
-      .eq('status', 'live')
-      .lte('published_at', todayStr + 'T23:59:59')
-      .gte('published_at', todayStr + 'T00:00:00')
-      .limit(1)
-
-    if (!result.data || result.data.length === 0) {
-      result = await supabaseClient
-        .from('quotes')
-        .select('*')
-        .eq('status', 'live')
-        .lte('published_at', new Date().toISOString())
-        .order('published_at', { ascending: false })
-        .limit(1)
-    }
-
-    if (result.error || !result.data || result.data.length === 0) {
-      setFallbackQuote()
-      return
-    }
-
-    var quote = result.data[0]
-    currentQuote = quote
-
-    sessionStorage.setItem('gstw_quote_id', quote.id)
-    sessionStorage.setItem('gstw_today_quote_text', quote.text)
-    sessionStorage.setItem('gstw_today_quote_source', quote.source || '')
-    sessionStorage.setItem('gstw_today_quote_category', (quote.category || '').toLowerCase())
-
-    var bgUrl = (quote.background_url && quote.background_url.trim()) ? quote.background_url : DEFAULT_HERO
-    setHeroBackground(bgUrl)
-
-    var quoteEl = document.getElementById('quoteText')
-    if (quoteEl) {
-      quoteEl.textContent = quote.text
-      if (quote.home_font_size) quoteEl.style.fontSize = quote.home_font_size
-      if (quote.home_font_weight) quoteEl.style.fontWeight = quote.home_font_weight
-      if (quote.home_text_align) quoteEl.style.textAlign = quote.home_text_align
-      if (quote.home_text_color) quoteEl.style.color = quote.home_text_color
-    }
-
-    var refEl = document.getElementById('quoteRef')
-    if (refEl) refEl.textContent = (quote.source || 'GSTW').toUpperCase()
-
-    if (quote.context && quote.context.trim()) {
-      currentQuoteContext = { text: quote.text, source: quote.source, context: quote.context }
-    }
-
-    startEntranceAnimation()
-
-  } catch(e) {
-    console.error('loadTodaysQuote failed:', e)
-    setFallbackQuote()
-  }
-}
-
-function setFallbackQuote() {
-  var quoteEl = document.getElementById('quoteText')
-  var refEl = document.getElementById('quoteRef')
-  if (quoteEl) quoteEl.textContent = 'The Word is with you today.'
-  if (refEl) refEl.textContent = 'GSTW'
-  setHeroBackground(DEFAULT_HERO)
-  startEntranceAnimation()
-}
-
-// ════════════════════════════════════════════
-// ANIMATIONS
-// ════════════════════════════════════════════
-function startEntranceAnimation() {
-  setTimeout(function() { var m=document.getElementById('animMark');if(m)m.classList.add('go') }, 200)
-  setTimeout(function() { var q=document.getElementById('quoteText');if(q)q.classList.add('go') }, 600)
-  setTimeout(function() {
-    var s=document.getElementById('quoteRef'), l=document.getElementById('animLine')
-    if(s)s.classList.add('go');if(l)l.classList.add('go')
-  }, 1400)
-  setTimeout(function() {
-    var c=document.getElementById('ctaBtn')
-    if(c){c.classList.add('go');c.classList.add('cta-pulse')}
-  }, 2000)
-  setTimeout(function() { var s=document.getElementById('secondaryActions');if(s)s.classList.add('go') }, 2300)
-  setTimeout(function() { document.querySelectorAll('.anim-actions').forEach(function(el){el.classList.add('go')}) }, 2400)
-  setTimeout(function() { var b=document.getElementById('quoteBlock');if(b)b.classList.add('breathing') }, 2800)
-}
-
-// ════════════════════════════════════════════
-// LIKE
-// ════════════════════════════════════════════
-async function checkIfLiked() {
-  if (!currentQuote || !userProfile) return
-  try {
-    var res = await supabaseClient
-      .from('quote_likes')
-      .select('id')
-      .eq('user_id', userProfile.id)
-      .eq('quote_id', currentQuote.id)
-      .maybeSingle()
-    if (res.data) {
-      isLiked = true
-      updateLikeUI(true)
-    }
-  } catch(e) { console.error('checkIfLiked:', e) }
-}
-
-async function handleLike() {
-  if (!currentQuote || !userProfile) return
-  haptic('light')
-
-  if (isLiked) {
-    // Unlike
-    try {
-      await supabaseClient
-        .from('quote_likes')
-        .delete()
-        .eq('user_id', userProfile.id)
-        .eq('quote_id', currentQuote.id)
-      isLiked = false
-      updateLikeUI(false)
-    } catch(e) { console.error('unlike:', e) }
-  } else {
-    // Like
-    try {
-      var res = await supabaseClient
-        .from('quote_likes')
-        .insert({ user_id: userProfile.id, quote_id: currentQuote.id })
-      if (!res.error) {
-        isLiked = true
-        updateLikeUI(true)
-      }
-    } catch(e) { console.error('like:', e) }
-  }
-}
-
-function updateLikeUI(liked) {
-  var circle = document.getElementById('likeCircle')
-  var icon = document.getElementById('likeIcon')
-  if (!circle || !icon) return
-  if (liked) {
-    circle.classList.add('liked')
-    icon.classList.add('filled')
-    circle.classList.remove('heart-pop')
-    void circle.offsetWidth
-    circle.classList.add('heart-pop')
-  } else {
-    circle.classList.remove('liked')
-    icon.classList.remove('filled')
-  }
-}
-
-// ════════════════════════════════════════════
-// USER PROFILE
-// ════════════════════════════════════════════
-async function loadUserProfile(userId) {
-  try {
-    var result = await supabaseClient.from('profiles').select('*').eq('id', userId).single()
-    if (result.error || !result.data) return
-    userProfile = result.data
-
-    var tier = userProfile.subscription_tier || 'free'
-    var status = userProfile.subscription_status || 'inactive'
-    isFreeUser = (tier === 'free' || status === 'suspended')
-
-    if (isFreeUser) {
-      var ctaBtn = document.getElementById('ctaBtn')
-      if (ctaBtn) {
-        ctaBtn.innerHTML = '<span>Upgrade to Share</span>'
-        ctaBtn.classList.remove('signature-gradient')
-        ctaBtn.style.background = 'rgba(255,255,255,0.1)'
-        ctaBtn.style.border = '1px solid rgba(255,255,255,0.15)'
-      }
-    }
-
-    if (userProfile.default_platform) {
-      sessionStorage.setItem('gstw_default_platform', userProfile.default_platform)
-    }
-
-    if (userProfile.is_suspended) {
-      showSubscribePrompt()
-    }
-
-    // Check if profile is complete
-    await checkProfileComplete()
-
-  } catch(e) { console.error('loadUserProfile failed:', e) }
-}
-
-// ════════════════════════════════════════════
-// CTA — Opens Editor (existing flow)
-// ════════════════════════════════════════════
-function handleCta() {
-  if (isFreeUser) { window.location.href = 'subscription.html'; return }
-  haptic('medium')
-
-  if (currentQuote) {
-    sessionStorage.setItem('gstw_selected_quote_id', currentQuote.id)
-    sessionStorage.setItem('gstw_selected_quote_text', currentQuote.text)
-    sessionStorage.setItem('gstw_selected_quote_source', currentQuote.source || '')
-    sessionStorage.setItem('gstw_selected_quote_category', (currentQuote.category || '').toLowerCase())
-  }
-
-  sessionStorage.removeItem('gstw_final_image')
-  sessionStorage.removeItem('gstw_personal_msg')
-  sessionStorage.removeItem('gstw_hashtags')
-  sessionStorage.removeItem('gstw_full_caption')
-  sessionStorage.removeItem('gstw_overlay_x')
-  sessionStorage.removeItem('gstw_overlay_y')
-  sessionStorage.removeItem('gstw_bg_type')
-  sessionStorage.removeItem('gstw_bg_value')
-
-  window.location.href = 'editor.html'
-}
-
-// ════════════════════════════════════════════
-// QUICK SHARE — Instant share from home
-// Uses quote's own background + text, no editor
-// ════════════════════════════════════════════
-async function handleQuickShare() {
-  if (isFreeUser) { window.location.href = 'subscription.html'; return }
-  if (!currentQuote) { showToast('No quote loaded'); return }
-
-  haptic('medium')
-
-  var btn = document.getElementById('quickShareBtn')
-  var icon = document.getElementById('quickShareIcon')
-  var origIcon = icon.textContent
-  icon.textContent = 'progress_activity'
-  icon.style.animation = 'spin 1s linear infinite'
-  btn.style.pointerEvents = 'none'
-
-  // Build hashtags: standard + admin extras
-  var hashtags = ['#SpreadTheWord', '#GreatCommission']
-  if (currentQuote.hashtags && Array.isArray(currentQuote.hashtags)) {
-    currentQuote.hashtags.forEach(function(t) {
-      var tag = t.trim()
-      if (tag && tag.charAt(0) !== '#') tag = '#' + tag
-      if (tag && hashtags.indexOf(tag) === -1) hashtags.push(tag)
+  personalNotifications = (pn.data || [])
+    .filter(function (x) {
+      return !(x.expires_at && new Date(x.expires_at) < new Date())
     })
-  } else if (currentQuote.hashtags && typeof currentQuote.hashtags === 'string') {
-    // Handle string case (comma or space separated)
-    currentQuote.hashtags.split(/[,\s]+/).forEach(function(t) {
-      var tag = t.trim()
-      if (tag && tag.charAt(0) !== '#') tag = '#' + tag
-      if (tag && hashtags.indexOf(tag) === -1) hashtags.push(tag)
+    .map(function (x) {
+      var rb = x.read_by
+      if (typeof rb === 'string') { try { rb = JSON.parse(rb) } catch (e) { rb = [] } }
+      var alreadyRead = Array.isArray(rb) && rb.indexOf(currentUser.id) !== -1
+      readMap[x.id] = { _src: 'personal', read_at: alreadyRead ? (x.created_at || 'read') : null }
+      return Object.assign({}, x, { _src: 'personal' })
     })
-  }
 
-  var caption = hashtags.join(' ')
+  var merged = valid.concat(personalNotifications).sort(function (a, b) {
+    return new Date(b.created_at) - new Date(a.created_at)
+  })
 
-  // Generate the image (quote's background + centered text + watermark)
-  var result = await generateQuickShareImage()
+  allNotifications = merged.filter(x => !(readMap[x.id] && readMap[x.id].archived_at))
+  archivedNotifications = merged.filter(x => readMap[x.id] && readMap[x.id].archived_at)
 
-  icon.style.animation = ''
-  icon.textContent = origIcon
-  btn.style.pointerEvents = ''
-
-  if (!result.success) {
-    showToast(result.error || 'Could not create image')
-    return
-  }
-
-  // Copy caption
-  if (navigator.clipboard) {
-    try { await navigator.clipboard.writeText(caption) } catch(e) {}
-  }
-
-  // Share
-  if (isMobileDevice()) {
-    if (quickShareImageFile && navigator.canShare && navigator.canShare({ files: [quickShareImageFile] })) {
-      try {
-        await navigator.share({ files: [quickShareImageFile], title: 'Go Spread The Word', text: caption })
-        await logShare('quick-share')
-        showSuccess()
-        return
-      } catch(e) {
-        if (e.name === 'AbortError') { showToast('Share cancelled'); return }
-      }
-    }
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'Go Spread The Word', text: caption })
-        await logShare('quick-share')
-        showSuccess()
-        return
-      } catch(e) { if (e.name === 'AbortError') { showToast('Share cancelled'); return } }
-    }
-  }
-
-  // Desktop fallback
-  downloadQuickShareImage()
-  await logShare('quick-desktop-download')
-  showSuccess()
+  renderList()
 }
 
-// ════════════════════════════════════════════
-// GENERATE QUICK SHARE IMAGE (1080x1080)
-// Supports both Image & Video backgrounds
-// ════════════════════════════════════════════
-function generateQuickShareImage() {
-  return new Promise(function(resolve) {
-    try {
-      var canvas = document.createElement('canvas')
-      canvas.width = 1080; canvas.height = 1080
-      var ctx = canvas.getContext('2d')
-      if (!ctx) { resolve({ success: false, error: 'Canvas not supported' }); return }
+function renderList() {
+  var box = document.getElementById('notifContainer')
+  var empty = document.getElementById('emptyState')
+  
+  var source = currentFilter === 'archived' ? archivedNotifications : allNotifications
+  var list = source
+
+  if (currentFilter === 'unread') list = source.filter(x => !readMap[x.id] || !readMap[x.id].read_at)
+  else if (currentFilter !== 'all' && currentFilter !== 'archived') list = source.filter(x => (x.type || 'info') === currentFilter)
+
+  box.innerHTML = ''
+  if (list.length === 0) {
+    empty.classList.remove('hidden')
+  } else {
+    empty.classList.add('hidden')
+    list.forEach(n => box.innerHTML += buildCard(n))
+  }
+  updateBadges()
+}
+
+function buildCard(n) {
+  var c = catConfig[n.type] || catConfig['info']
+  var isRead = readMap[n.id] && readMap[n.id].read_at
+  var isArchived = readMap[n.id] && readMap[n.id].archived_at
+
+  // Personal messages live in a different table with different rules:
+  // they can't be archived or dismissed, only read. Show a chip instead
+  // of buttons that would write to notification_reads and 404.
+  var actionsHtml = n._src === 'personal'
+    ? '<span class="text-[10px] font-bold text-outline uppercase tracking-wider">Direct</span>'
+    : '<div class="flex items-center gap-4">'
+      + '<button onclick="toggleArchive(\'' + n.id + '\', event)" class="flex items-center gap-1 text-[11px] font-bold text-outline hover:text-primary transition-colors">'
+      + '<span class="material-symbols-outlined text-[15px]">' + (isArchived ? 'unarchive' : 'archive') + '</span> ' + (isArchived ? 'RESTORE' : 'ARCHIVE')
+      + '</button>'
+      + '<button onclick="delNotif(\'' + n.id + '\', event)" class="flex items-center gap-1 text-[11px] font-bold text-outline hover:text-red-500 transition-colors">'
+      + '<span class="material-symbols-outlined text-[15px]">delete</span> DELETE'
+      + '</button>'
+      + '</div>';
+  
+  var btn = n.action_url ? `<a href="${n.action_url}" class="text-xs font-bold text-primary bg-primary/10 px-3 py-1.5 rounded-lg">${n.action_label}</a>` : `<div></div>`
+
+  return `
+    <div id="card-${n.id}" class="notif-card ${c.typeClass} ${isRead?'read':'unread'} p-4 transition-all">
+      <div class="flex gap-3" onclick="markRead('${n.id}')">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${c.bg}">
+          <span class="material-symbols-outlined ${c.color} filled">${c.icon}</span>
+        </div>
+        <div class="flex-1">
+          <div class="flex justify-between items-start mb-1">
+            <h4 class="font-headline font-bold text-[13px] leading-tight text-on-surface">${n.title}</h4>
+            ${!isRead ? '<div class="unread-dot ml-2"></div>' : ''}
+          </div>
+          <p class="font-body text-xs text-on-surface-variant leading-relaxed">${n.message}</p>
+        </div>
+      </div>
       
-      ctx.fillStyle = '#0e0e0c'
-      ctx.fillRect(0, 0, 1080, 1080)
-      
-      var quoteText = currentQuote.text || ''
-      var quoteSource = currentQuote.source || 'GSTW'
-      var bgUrl = (currentQuote.background_url && currentQuote.background_url.trim()) ? currentQuote.background_url : DEFAULT_HERO
+      <div class="mt-4 pt-3 border-t border-surface-c flex justify-between items-center">
+        ${btn}
+        ${actionsHtml}
+      </div>
+    </div>`
+}
 
-      function drawContent() {
-        // Dark overlay (35%)
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'
-        ctx.fillRect(0, 0, 1080, 1080)
+function setFilter(f, btn) {
+  currentFilter = f
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'))
+  btn.classList.add('active')
+  renderList()
+}
 
-        // Quote text — Lora, white, shadow, centered
-        var pad = 100
-        var maxWidth = 1080 - (pad * 2)
-        var fontSize = 60
+async function markRead(id) {
+  if (readMap[id] && readMap[id].read_at) return
+  readMap[id] = readMap[id] || {}; readMap[id].read_at = new Date().toISOString()
+  
+  var el = document.getElementById('card-'+id)
+  if(el){ el.classList.remove('unread'); el.classList.add('read'); el.querySelector('.unread-dot')?.remove() }
+  
+  updateBadges()
+  await saveDb(id)
+}
 
-        // Auto-fit font size based on length
-        var textLen = quoteText.length
-        if (textLen > 200) fontSize = 40
-        else if (textLen > 150) fontSize = 48
-        else if (textLen > 100) fontSize = 54
+async function toggleArchive(id, e) {
+  e.stopPropagation() 
+  if (readMap[id] && readMap[id]._src === 'personal') return
+  readMap[id] = readMap[id] || {}
+  
+  if (readMap[id].archived_at) {
+    readMap[id].archived_at = null
+    var item = archivedNotifications.find(x => x.id === id)
+    if(item){ archivedNotifications = archivedNotifications.filter(x => x.id !== id); allNotifications.unshift(item) }
+  } else {
+    readMap[id].archived_at = new Date().toISOString()
+    if(!readMap[id].read_at) readMap[id].read_at = readMap[id].archived_at
+    var item = allNotifications.find(x => x.id === id)
+    if(item){ allNotifications = allNotifications.filter(x => x.id !== id); archivedNotifications.unshift(item) }
+  }
+  renderList()
+  await saveDb(id)
+}
 
-        ctx.font = '500 ' + fontSize + 'px "Lora", serif'
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
+async function delNotif(id, e) {
+  e.stopPropagation()
+  if (readMap[id] && readMap[id]._src === 'personal') return
+  readMap[id] = readMap[id] || {}; readMap[id].dismissed_at = new Date().toISOString()
+  allNotifications = allNotifications.filter(x => x.id !== id)
+  archivedNotifications = archivedNotifications.filter(x => x.id !== id)
+  renderList()
+  await saveDb(id)
+}
 
-        // Wrap text helper
-        function wrapText(text, maxW) {
-          var words = text.split(' '), line = '', lines = []
-          for (var i = 0; i < words.length; i++) {
-            var testLine = line + words[i] + ' '
-            if (ctx.measureText(testLine).width > maxW && i > 0) {
-              lines.push(line.trim())
-              line = words[i] + ' '
-            } else { line = testLine }
-          }
-          lines.push(line.trim())
-          return lines
-        }
-
-        var lines = wrapText(quoteText, maxWidth)
-        var lineHeight = fontSize * 1.4
-        var totalHeight = lines.length * lineHeight
-        var startY = (1080 / 2) - (totalHeight / 2) + (lineHeight / 2)
-
-        // Text drop shadow
-        ctx.shadowColor = 'rgba(0,0,0,0.85)'
-        ctx.shadowBlur = 14
-        ctx.shadowOffsetY = 3
-        ctx.fillStyle = '#ffffff'
-
-        for (var j = 0; j < lines.length; j++) {
-          ctx.fillText(lines[j], 540, startY + (j * lineHeight))
-        }
-
-        // Source reference
-        ctx.shadowBlur = 8
-        ctx.font = 'bold 28px "Plus Jakarta Sans", sans-serif'
-        ctx.fillStyle = '#b0d5fe'
-        var refY = startY + (lines.length * lineHeight) + 40
-        ctx.fillText('— ' + quoteSource.toUpperCase(), 540, refY)
-
-        // Watermark bottom right
-        ctx.shadowBlur = 8
-        ctx.font = '600 26px "Plus Jakarta Sans", sans-serif'
-        ctx.textAlign = 'right'
-        ctx.textBaseline = 'bottom'
-        ctx.fillStyle = 'rgba(255,255,255,0.8)'
-        ctx.fillText('gospreadtheword.app', 1080 - 48, 1080 - 48)
-
-        // Reset shadow
-        ctx.shadowColor = 'transparent'
-        ctx.shadowBlur = 0
-        ctx.shadowOffsetY = 0
-
-        try {
-          quickShareImageDataUrl = canvas.toDataURL('image/png')
-        } catch(taintErr) {
-          resolve({ success: false, error: 'Background media blocked by CORS.' })
-          return
-        }
-
-        try {
-          var bs = atob(quickShareImageDataUrl.split(',')[1])
-          var ab = new ArrayBuffer(bs.length)
-          var ia = new Uint8Array(ab)
-          for (var k = 0; k < bs.length; k++) ia[k] = bs.charCodeAt(k)
-          var blob = new Blob([ab], { type: 'image/png' })
-          quickShareImageFile = new File([blob], 'GSTW-' + Date.now() + '.png', { type: 'image/png' })
-          resolve({ success: true })
-        } catch(err) { 
-          resolve({ success: false, error: 'Could not prepare image' }) 
-        }
-      }
-
-      // Check if background is Video or Static Image
-      if (isVideoUrl(bgUrl)) {
-        var v = document.createElement('video')
-        v.crossOrigin = 'anonymous'
-        v.muted = true
-        v.playsInline = true
-        v.src = bgUrl
-        
-        v.onloadeddata = function() {
-          v.currentTime = 0.5 // Seek to 0.5s to ensure a rendered frame
-        }
-        
-        v.onseeked = function() {
-          var scale = Math.max(1080 / v.videoWidth, 1080 / v.videoHeight)
-          var sw = v.videoWidth * scale, sh = v.videoHeight * scale
-          ctx.drawImage(v, (1080 - sw) / 2, (1080 - sh) / 2, sw, sh)
-          drawContent()
-        }
-        
-        v.onerror = function() {
-          ctx.fillStyle = '#305678'
-          ctx.fillRect(0, 0, 1080, 1080)
-          drawContent()
-        }
-      } else {
-        var img = new Image()
-        img.crossOrigin = 'anonymous'
-        img.onload = function() {
-          var scale = Math.max(1080 / img.width, 1080 / img.height)
-          var sw = img.width * scale, sh = img.height * scale
-          ctx.drawImage(img, (1080 - sw) / 2, (1080 - sh) / 2, sw, sh)
-          drawContent()
-        }
-        img.onerror = function() {
-          ctx.fillStyle = '#305678'
-          ctx.fillRect(0, 0, 1080, 1080)
-          drawContent()
-        }
-        img.src = bgUrl
-      }
-    } catch(e) {
-      console.error('generateQuickShareImage:', e)
-      resolve({ success: false, error: 'Unexpected error' })
+async function markAllRead() {
+  var now = new Date().toISOString()
+  allNotifications.forEach(n => {
+    if(!readMap[n.id] || !readMap[n.id].read_at){
+      readMap[n.id] = readMap[n.id] || {}; readMap[n.id].read_at = now
+      saveDb(n.id)
     }
   })
-}
-function downloadQuickShareImage() {
-  if (!quickShareImageDataUrl) return
-  var a = document.createElement('a')
-  a.download = 'GSTW-' + Date.now() + '.png'
-  a.href = quickShareImageDataUrl
-  a.click()
+  renderList()
 }
 
-function saveImageAndClose() {
-  downloadQuickShareImage()
-  closeSuccess()
+async function saveDb(id) {
+  if (readMap[id] && readMap[id]._src === 'personal') return savePersonalRead(id)
+
+  var { error } = await supabaseClient.from('notification_reads').upsert({
+    user_id: currentUser.id,
+    notification_id: id,
+    read_at: readMap[id].read_at || null,
+    dismissed_at: readMap[id].dismissed_at || null,
+    archived_at: readMap[id].archived_at || null
+  }, { onConflict: 'user_id,notification_id' })
+  
+  if (error) console.error("❌ DB Save Failed for ID:", id, error.message)
 }
 
-async function logShare(platform) {
-  if (!userProfile || !currentQuote) return
-  try {
-    await supabaseClient.from('shares').insert({
-      user_id: userProfile.id,
-      quote_id: currentQuote.id,
-      platform: platform
-    })
-  } catch(e) { console.error('logShare:', e) }
+// Personal read state lives on the row itself (read_by uuid[]), so DMs
+// never touch notification_reads and never need a FK to app_notifications.
+async function savePersonalRead(id) {
+  var row = personalNotifications.find(x => x.id === id)
+  if (!row) return
+  var rb = row.read_by
+  if (typeof rb === 'string') { try { rb = JSON.parse(rb) } catch (e) { rb = [] } }
+  if (!Array.isArray(rb)) rb = []
+  if (rb.indexOf(currentUser.id) !== -1) return
+  rb.push(currentUser.id)
+  var { error } = await supabaseClient.from('notifications').update({ read_by: rb }).eq('id', id)
+  if (error) console.error("❌ Personal read save failed:", error.message)
+  else row.read_by = rb
 }
 
-// ════════════════════════════════════════════
-// SUCCESS MODAL
-// ════════════════════════════════════════════
-function showSuccess() {
-  var m = document.getElementById('successModal')
-  if (m) { m.classList.remove('hidden'); haptic('success') }
-}
-function closeSuccess() {
-  var m = document.getElementById('successModal')
-  if (m) m.classList.add('hidden')
-}
-function goToImpact() { window.location.href = 'impact.html' }
-
-// ════════════════════════════════════════════
-// SUBSCRIBE PROMPT
-// ════════════════════════════════════════════
-function showSubscribePrompt() {
-  if (document.getElementById('subscribePrompt')) return
-  var prompt = document.createElement('div')
-  prompt.id = 'subscribePrompt'
-  prompt.className = 'fixed inset-0 bg-inverse-surface/85 backdrop-blur-sm z-[200] flex items-center justify-center px-6'
-  prompt.innerHTML =
-    '<div class="bg-surface-cl rounded-2xl p-6 max-w-sm w-full text-center">'
-      + '<div class="w-16 h-16 rounded-2xl bg-primary-container/20 flex items-center justify-center mx-auto mb-4">'
-        + '<span class="material-symbols-outlined text-primary text-[32px] filled">lock</span>'
-      + '</div>'
-      + '<h2 class="font-headline font-bold text-on-surface mb-2" style="font-size:20px;">Subscription Required</h2>'
-      + '<p class="font-body text-on-surface-variant mb-5 leading-relaxed" style="font-size:14px;">Your account is paused. Subscribe to continue spreading the Word.</p>'
-      + '<a href="subscription.html" class="block w-full py-3.5 signature-gradient text-on-primary font-headline font-bold rounded-xl mb-3 active:scale-[0.98] transition-transform" style="font-size:15px;">Subscribe — $3.99/month</a>'
-      + '<button onclick="document.getElementById(\'subscribePrompt\').remove()" class="font-body font-semibold text-on-surface-variant" style="font-size:13px;">Maybe Later</button>'
-    + '</div>'
-  document.body.appendChild(prompt)
+function updateBadges() {
+  var unread = allNotifications.filter(x => !readMap[x.id] || !readMap[x.id].read_at).length
+  document.getElementById('count-unread').textContent = unread
+  document.getElementById('count-unread').classList.toggle('hidden', unread === 0)
+  
+  document.getElementById('count-all').textContent = allNotifications.length
+  document.getElementById('count-all').classList.toggle('hidden', allNotifications.length === 0)
+  
+  document.getElementById('count-archived').textContent = archivedNotifications.length
+  document.getElementById('count-archived').classList.toggle('hidden', archivedNotifications.length === 0)
 }
 
-// ════════════════════════════════════════════
-// NOTIFICATION DOT
-// ════════════════════════════════════════════
-async function updateNotificationDot(userId) {
-  try {
-    var result = await supabaseClient.from('notifications').select('id,type,target_user_id').order('created_at', { ascending: false }).limit(50)
-    var dot = document.getElementById('homeNotifDot')
-    if (!dot) return
-    if (result.error || !result.data) { dot.classList.add('hidden'); return }
-    var visible = result.data.filter(function(n) { return n.type === 'broadcast' || n.target_user_id === userId })
-    var readIds = []
-    try { readIds = JSON.parse(localStorage.getItem('gstw_read_notifs') || '[]') } catch(e) {}
-    var unread = visible.some(function(n) { return readIds.indexOf(n.id) === -1 })
-    dot.classList.toggle('hidden', !unread)
-  } catch(e) { console.error('updateNotificationDot:', e) }
-}
+function goBack(){ window.history.back() }
 
-// ════════════════════════════════════════════
-// CONTEXT MODAL
-// ════════════════════════════════════════════
-function openContext() {
-  if (!currentQuoteContext) {
-    showToast('No context available for this quote')
-    return
-  }
-  haptic('light')
-  var refEl = document.getElementById('contextRef')
-  var textEl = document.getElementById('contextText')
-  if (refEl) refEl.textContent = (currentQuoteContext.source || '').toUpperCase()
-  if (textEl) textEl.textContent = currentQuoteContext.context
-  var modal = document.getElementById('contextModal')
-  if (modal) { modal.classList.remove('hidden', 'modal-closing'); modal.classList.add('modal-open') }
-  document.body.style.overflow = 'hidden'
-}
-function closeContext() {
-  var modal = document.getElementById('contextModal')
-  if (!modal) return
-  modal.classList.remove('modal-open')
-  modal.classList.add('modal-closing')
-  setTimeout(function() {
-    modal.classList.remove('modal-closing')
-    modal.classList.add('hidden')
-    document.body.style.overflow = ''
-  }, 300)
-}
-
-// ════════════════════════════════════════════
-// TOAST
-// ════════════════════════════════════════════
-function showToast(msg) {
-  var existing = document.getElementById('homeToast'); if (existing) existing.remove()
-  var t = document.createElement('div'); t.id = 'homeToast'
-  t.className = 'fixed top-20 left-1/2 z-[200] bg-inverse-surface/90 backdrop-blur-md text-inverse-on-surface font-body font-semibold px-5 py-2.5 rounded-full whitespace-nowrap flex items-center gap-2 shadow-lg'
-  t.style.transform = 'translateX(-50%)'; t.style.fontSize = '13px'
-  t.innerHTML = '<span class="material-symbols-outlined text-primary-container text-[14px] filled">check_circle</span> ' + msg
-  document.body.appendChild(t)
-  setTimeout(function() { if (t.parentNode) t.remove() }, 2200)
-}
-
-// ════════════════════════════════════════════
-// INIT
-// ════════════════════════════════════════════
-window.addEventListener('DOMContentLoaded', async function() {
-  try {
-    var user = await checkAuth()
-    if (!user) return
-
-    var profileCheck = await supabaseClient.from('profiles').select('onboarding_complete').eq('id', user.id).single()
-    if (!profileCheck.data || !profileCheck.data.onboarding_complete) {
-      window.location.href = 'onboarding.html'
-      return
-    }
-
-    await Promise.all([
-      loadTodaysQuote(),
-      loadUserProfile(user.id),
-      updateNotificationDot(user.id)
-    ])
-
-    // Check like status after everything loads
-    await checkIfLiked()
-
-  } catch(e) {
-    console.error('[Home] Init error:', e)
-    setFallbackQuote()
-  }
-})
-
-// Spin keyframes (referenced by quickShare loading state)
-var _styleEl = document.createElement('style')
-_styleEl.textContent = '@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}'
-document.head.appendChild(_styleEl)
+init()
 </script>
+
+<style>
+  /* Change unread dot to RED to match standard UI */
+  .unread-dot{width:8px;height:8px;border-radius:50%;background:#ef4444;flex-shrink:0}
+</style>
 </body>
 </html>
