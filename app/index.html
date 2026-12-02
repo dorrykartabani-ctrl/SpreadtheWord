@@ -17,6 +17,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="notif-badge.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet">
@@ -1160,19 +1161,9 @@ function showSubscribePrompt() {
 // NOTIFICATION DOT
 // ════════════════════════════════════════════
 async function updateNotificationDot(userId) {
-  try {
-    var result = await supabaseClient.from('notifications').select('id,type,target_user_id').order('created_at', { ascending: false }).limit(50)
-    var dot = document.getElementById('homeNotifDot')
-    if (!dot) return
-    if (result.error || !result.data) { dot.classList.add('hidden'); return }
-    var visible = result.data.filter(function(n) { return n.type === 'broadcast' || n.target_user_id === userId })
-    var readIds = []
-    try { readIds = JSON.parse(localStorage.getItem('gstw_read_notifs') || '[]') } catch(e) {}
-    var unread = visible.some(function(n) { return readIds.indexOf(n.id) === -1 })
-    dot.classList.toggle('hidden', !unread)
-  } catch(e) { console.error('updateNotificationDot:', e) }
+  if (window.GSTWNotif) return window.GSTWNotif.refreshDot();
+  console.warn('[home] notif-badge.js not loaded');
 }
-
 // ════════════════════════════════════════════
 // CONTEXT MODAL
 // ════════════════════════════════════════════
