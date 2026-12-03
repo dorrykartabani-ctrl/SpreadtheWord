@@ -387,22 +387,19 @@ function renderHero(){
 // ════════════════════════════════════════════
 async function loadAvailablePlatforms() {
   try {
-    // Try Admin table
-    var { data, error } = await supabaseClient.from('sharing_platforms').select('*').eq('is_active', true).order('sort_order', { ascending: true });
+    var { data, error } = await supabaseClient
+      .from('platforms')
+      .select('slug, label, icon, icon_bg, icon_color, icon_url')
+      .eq('is_active', true)
+      .order('display_order', { ascending: true });
     if (!error && data && data.length > 0) { activePlatforms = data; return; }
-
-    var { data: fData, error: fError } = await supabaseClient.from('platforms').select('*').eq('is_active', true).order('sort_order', { ascending: true });
-    if (!fError && fData && fData.length > 0) { activePlatforms = fData; return; }
   } catch (e) {}
 
-  // Defaults if tables don't exist
+  // Last-resort fallback if the platforms table is unreachable/empty
   activePlatforms = [
-    { id: 'facebook', name: 'Facebook' },
-    { id: 'whatsapp', name: 'WhatsApp' },
-    { id: 'instagram', name: 'Instagram' },
-    { id: 'x', name: 'X / Twitter' },
-    { id: 'sms', name: 'Messages' },
-    { id: 'clipboard', name: 'Copy Link' }
+    { slug: 'facebook', label: 'Facebook', icon: 'f', icon_bg: '#1877F2', icon_color: '#FFFFFF' },
+    { slug: 'instagram', label: 'Instagram', icon: '📸', icon_bg: '#E4405F', icon_color: '#FFFFFF' },
+    { slug: 'whatsapp', label: 'WhatsApp', icon: '💬', icon_bg: '#25D366', icon_color: '#FFFFFF' }
   ];
 }
 
@@ -410,53 +407,44 @@ function renderDefaultPlatformUI() {
   var container = document.getElementById('platformGrid');
   if (!container) return;
   container.innerHTML = '';
-  
-  var currentPlatform = userProfile.default_platform || 'facebook';
 
-  // These map to brand images inside your /icons/ folder
-  var imageIcons = { 'facebook': 'facebook.svg', 'whatsapp': 'whatsapp.svg', 'instagram': 'instagram.svg', 'x': 'x.svg', 'twitter': 'x.svg', 'telegram': 'telegram.svg' };
-  
-  // These map to built-in Material Symbols
-  var materialIcons = { 'sms': 'sms', 'messages': 'sms', 'clipboard': 'content_copy', 'copy': 'content_copy' };
+  var currentPlatform = userProfile.default_platform || (activePlatforms[0] && activePlatforms[0].slug);
 
   activePlatforms.forEach(function(platform) {
-    var isSelected = (platform.id === currentPlatform);
-    var pId = platform.id.toLowerCase();
-    
-    // Determine icon HTML (Image vs Material Font)
+    var isSelected = (platform.slug === currentPlatform);
+
+    // Real uploaded logo takes priority; fall back to emoji/letter on a brand-colored circle
     var iconHtml = '';
-    if (imageIcons[pId]) {
-      // Looks for file in /icons/folder based on the mapping
-      var fileExt = imageIcons[pId].includes('.') ? imageIcons[pId] : imageIcons[pId] + '.svg';
-      iconHtml = `<img src="/icons/${fileExt}" alt="${platform.name}" class="w-[22px] h-[22px] mb-1 object-contain ${isSelected ? '' : 'opacity-70'}">`;
+    if (platform.icon_url) {
+      iconHtml = `<img src="${escapeHtml(platform.icon_url)}" alt="${escapeHtml(platform.label)}" class="w-6 h-6 mb-1 rounded-md object-cover ${isSelected ? '' : 'opacity-70'}">`;
     } else {
-      // Fallback to Material symbol
-      var matIcon = materialIcons[pId] || 'share';
-      iconHtml = `<span class="material-symbols-outlined text-[22px] mb-1 ${isSelected ? 'text-primary' : 'text-on-surface-variant'}">${matIcon}</span>`;
+      var bg = platform.icon_bg || '#3d6285';
+      var color = platform.icon_color || '#FFFFFF';
+      iconHtml = `<div class="w-6 h-6 mb-1 rounded-md flex items-center justify-center text-[11px] font-bold ${isSelected ? '' : 'opacity-70'}" style="background:${escapeHtml(bg)};color:${escapeHtml(color)};">${escapeHtml(platform.icon || '?')}</div>`;
     }
 
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.onclick = function() { setDefaultPlatform(platform.id) };
-    
+    btn.onclick = function() { setDefaultPlatform(platform.slug) };
+
     if (isSelected) {
       btn.className = 'flex flex-col items-center justify-center p-3 rounded-xl border-2 border-primary bg-primary/5 text-primary shadow-sm transition-all active:scale-95';
     } else {
       btn.className = 'flex flex-col items-center justify-center p-3 rounded-xl border border-surface-chigh bg-surface-clow text-on-surface-variant transition-all active:scale-95 hover:bg-surface-c';
     }
 
-    btn.innerHTML = iconHtml + `<span class="font-body text-[11px] font-semibold">${escapeHtml(platform.name)}</span>`;
+    btn.innerHTML = iconHtml + `<span class="font-body text-[11px] font-semibold">${escapeHtml(platform.label)}</span>`;
     container.appendChild(btn);
   });
 }
 
-async function setDefaultPlatform(platformId) {
+async function setDefaultPlatform(platformSlug) {
   if (!currentUser) return;
-  userProfile.default_platform = platformId;
+  userProfile.default_platform = platformSlug;
   renderDefaultPlatformUI(); // instant feedback
 
   try {
-    var { error } = await supabaseClient.from('profiles').update({ default_platform: platformId, updated_at: new Date().toISOString() }).eq('id', currentUser.id);
+    var { error } = await supabaseClient.from('profiles').update({ default_platform: platformSlug, updated_at: new Date().toISOString() }).eq('id', currentUser.id);
     if (error) throw error;
     showToast('Default platform updated!');
   } catch(e) {
