@@ -222,14 +222,15 @@
     <div class="p-5 pb-8 space-y-4" style="padding-bottom:max(32px,env(safe-area-inset-bottom))">
       <div class="w-10 h-1 bg-on-surface/10 rounded-full mx-auto"></div>
 
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span id="detailCategoryChip" class="quote-cat-chip"></span>
-          <span id="detailCampaignChip" class="hidden campaign-chip"></span>
-        </div>
-        <button onclick="closeDetail()" class="w-9 h-9 rounded-full bg-surface-clow flex items-center justify-center text-on-surface-variant active:scale-90 transition-transform">
+      <div class="flex items-start justify-between gap-2">
+        <div id="detailCategoryChip" class="flex items-center gap-1.5 flex-wrap"></div>
+        <button onclick="closeDetail()" class="w-9 h-9 rounded-full bg-surface-clow flex items-center justify-center text-on-surface-variant active:scale-90 transition-transform flex-shrink-0">
           <span class="material-symbols-outlined" style="font-size:18px;">close</span>
         </button>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span id="detailCampaignChip" class="hidden campaign-chip"></span>
+        <span id="detailRewardChip" class="hidden quote-cat-chip" style="background:rgba(250,204,21,0.25);color:#92400e;"></span>
       </div>
 
       <div id="detailImage" class="detail-image">
@@ -352,6 +353,26 @@ function catEmoji(cat){
   return categoryEmoji[cat.toLowerCase()] || '📜'
 }
 
+// Quotes can carry multiple categories (categories[]) or just the legacy single `category` field.
+// Prefer the full array when present, fall back to the single field for older quotes.
+function getQuoteCategories(q){
+  if(Array.isArray(q.categories) && q.categories.length > 0){
+    return q.categories.filter(function(c){ return c && c.toLowerCase() !== 'none' })
+  }
+  if(q.category && q.category.toLowerCase() !== 'none') return [q.category]
+  return []
+}
+
+// A quote's "reward" isn't its own field — it's inherited from its parent campaign's badge, if any.
+function getQuoteReward(q){
+  if(!q.campaign_id) return null
+  var camp = allCampaigns.find(function(c){ return c.id === q.campaign_id })
+  if(!camp || !camp.reward_badge_id) return null
+  var badge = badgesMap[camp.reward_badge_id]
+  if(!badge) return null
+  return badge
+}
+
 async function init(){
   var s = await supabaseClient.auth.getSession()
   if(!s.data.session){ window.location.href='login.html'; return }
@@ -411,7 +432,7 @@ function sortQuotesForSection(quotesList, section) {
 
 async function loadEverything(){
   var results = await Promise.allSettled([
-    supabaseClient.from('quotes').select('id,text,source,category,status,published_at,scheduled_for,share_count,context,background_url,tags,hashtags,mission_id,campaign_id,created_at').order('created_at', { ascending: false }),
+    supabaseClient.from('quotes').select('id,text,source,category,categories,status,published_at,scheduled_for,share_count,context,background_url,tags,hashtags,mission_id,campaign_id,created_at').order('created_at', { ascending: false }),
     supabaseClient.from('campaigns').select('*').order('created_at', { ascending: false }),
     supabaseClient.from('shares').select('quote_id, shared_at').eq('user_id', currentUser.id),
     supabaseClient.from('quote_likes').select('quote_id, liked_at').eq('user_id', currentUser.id),
@@ -608,11 +629,11 @@ function toggleLibraryArchives() {
     if(state.showArchives) {
       sec.classList.remove('hidden');
       if(hdr) hdr.classList.remove('hidden');
-      if(lbl) lbl.textContent = 'Hide Archived Quotes';
+      if(lbl) lbl.textContent = 'Hide Past Quotes';
     } else {
       sec.classList.add('hidden');
       if(hdr) hdr.classList.add('hidden');
-      if(lbl) lbl.textContent = 'Show Archived Quotes';
+      if(lbl) lbl.textContent = 'Show Past Quotes';
     }
   }
 }
@@ -696,7 +717,7 @@ function render(){
       return q.status === 'archived'; 
     }), 'archived');
 
-    appendSection(listEl, 'Live Now', liveQuotes, false);
+    appendSection(listEl, 'Current', liveQuotes, false);
     appendSection(listEl, 'Scheduled', schedQuotes, false);
 
     if (archQuotes.length > 0) {
@@ -704,10 +725,10 @@ function render(){
       toggleWrap.className = 'pt-4 pb-4 text-center';
       toggleWrap.innerHTML = '<button onclick="toggleLibraryArchives()" id="libArchiveToggleBtn" class="inline-flex items-center gap-2 px-5 py-2.5 bg-surface-cl text-on-surface-variant font-body font-semibold rounded-xl hover:bg-surface-clow transition-colors shadow-ambient-sm" style="font-size:13px;">' +
         '<span class="material-symbols-outlined" style="font-size:18px;">archive</span>' +
-        '<span id="libArchiveToggleLabel">' + (state.showArchives ? 'Hide Archived Quotes' : 'Show Archived Quotes') + '</span></button>';
+        '<span id="libArchiveToggleLabel">' + (state.showArchives ? 'Hide Past Quotes' : 'Show Past Quotes') + '</span></button>';
       listEl.appendChild(toggleWrap);
 
-      appendSection(listEl, 'Archived', archQuotes, true);
+      appendSection(listEl, 'Past', archQuotes, true);
     }
   } 
   // PAGINATED VIEW FOR 'SHARED' AND 'LIKED'
@@ -943,10 +964,10 @@ function buildQuoteCard(q){
     statusChip = '<span class="status-chip status-liked"><span class="material-symbols-outlined filled" style="font-size:10px;">favorite</span>Liked</span>'
   }
 
-  // Auto-hide category chip if tagged 'None'
-  var catChip = (q.category && q.category.toLowerCase() !== 'none')
-    ? '<span class="quote-cat-chip">' + catEmoji(q.category) + ' ' + escapeHtml(q.category) + '</span>'
-    : ''
+  // One pill per category (supports quotes tagged with several categories)
+  var catChip = getQuoteCategories(q).map(function(cat){
+    return '<span class="quote-cat-chip">' + catEmoji(cat) + ' ' + escapeHtml(cat) + '</span>'
+  }).join('')
 
   // Solid, styled campaign pill
   var campChip = ''
@@ -961,6 +982,13 @@ function buildQuoteCard(q){
     }
   }
 
+  // Reward pill — inherited from the quote's campaign, if that campaign offers a badge
+  var rewardChip = ''
+  var reward = getQuoteReward(q)
+  if (reward) {
+    rewardChip = '<span class="quote-cat-chip" style="background:rgba(250,204,21,0.25);color:#92400e;margin-left:4px;" title="Earns: ' + escapeAttr(reward.name || 'Reward') + '">🏆 ' + escapeHtml(reward.name || 'Reward') + '</span>'
+  }
+
   card.innerHTML =
     '<div class="flex gap-3 p-3">'
       + '<div class="quote-thumb rounded-lg" style="' + (bgUrl ? 'background-image:url(\'' + escapeAttr(bgUrl) + '\');' : '') + '"></div>'
@@ -969,6 +997,7 @@ function buildQuoteCard(q){
           + (dateStr ? '<span class="quote-meta"><span class="material-symbols-outlined" style="font-size:12px;">event</span>' + dateStr + '</span>' : '')
           + catChip
           + campChip
+          + rewardChip
         + '</div>'
         + '<p class="font-quote text-on-surface mb-1" style="font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">"' + escapeHtml(q.text || '') + '"</p>'
         + '<p class="font-body font-semibold text-on-surface-variant" style="font-size:10px;letter-spacing:0.03em;">— ' + escapeHtml((q.source || 'GSTW').toUpperCase()) + '</p>'
@@ -989,12 +1018,10 @@ function openDetail(quote){
   currentDetailQuote = quote
 
   var catEl = document.getElementById('detailCategoryChip')
-  if(quote.category && quote.category.toLowerCase() !== 'none'){
-    catEl.innerHTML = catEmoji(quote.category) + ' ' + escapeHtml(quote.category)
-    catEl.classList.remove('hidden')
-  } else {
-    catEl.classList.add('hidden')
-  }
+  var cats = getQuoteCategories(quote)
+  catEl.innerHTML = cats.map(function(cat){
+    return '<span class="quote-cat-chip">' + catEmoji(cat) + ' ' + escapeHtml(cat) + '</span>'
+  }).join('')
 
   var campEl = document.getElementById('detailCampaignChip')
   if(quote.campaign_id){
@@ -1010,6 +1037,15 @@ function openDetail(quote){
     }
   } else {
     campEl.classList.add('hidden')
+  }
+
+  var rewardEl = document.getElementById('detailRewardChip')
+  var detailReward = getQuoteReward(quote)
+  if(detailReward){
+    rewardEl.innerHTML = '🏆 Earns: ' + escapeHtml(detailReward.name || 'Reward')
+    rewardEl.classList.remove('hidden')
+  } else {
+    rewardEl.classList.add('hidden')
   }
 
   var imgEl = document.getElementById('detailImage')
@@ -1207,5 +1243,6 @@ function setupListeners(){
 }
 init()
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
