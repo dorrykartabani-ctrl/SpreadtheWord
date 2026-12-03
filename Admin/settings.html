@@ -88,14 +88,6 @@
     .form-input:focus{background:#ffffff;border-color:rgba(61,98,133,0.3);outline:none}
     .form-input.error{border-color:#ad332b}
 
-    /* Tier card */
-    .tier-card{
-      background:#f5f4ed;border-radius:14px;padding:16px;
-      transition:all 0.15s ease;
-    }
-    .tier-card:hover{background:#efeee7}
-    .tier-card.inactive{opacity:0.6}
-
     /* Status dot */
     .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 
@@ -257,7 +249,7 @@
           <div class="bg-primary-container/15 rounded-lg p-3 flex items-start gap-2">
             <span class="material-symbols-outlined text-primary flex-shrink-0" style="font-size:18px;">info</span>
             <p class="font-body text-primary" style="font-size:12px;line-height:18px;">
-              Your Stripe secret key should be configured in Supabase Edge Function environment variables, never in the database. Payment links per tier are configured above.
+              Your Stripe secret key should be configured in Supabase Edge Function environment variables, never in the database. Per-tier Stripe Price IDs are configured in <b>Admin &rarr; Tiers</b>.
             </p>
           </div>
 
@@ -417,10 +409,6 @@ var supabaseClient = supabase.createClient(
 
 var currentUser = null
 var allTiers = []
-var editTierId = null
-var tierFeatures = []
-var tierActive = true
-var tierGrantable = false
 var confirmAction = null
 
 // ════════════════════════════════════════════
@@ -501,9 +489,8 @@ async function loadSettings() {
   var vInput = document.getElementById('appVersion')
   if (vInput && !vInput.value) vInput.value = '1.0.0'
 
-  // Tiers
+  // Tiers (used only to check Stripe configuration status below — edit tiers in Admin → Tiers)
   allTiers = results[1].data || []
-  renderTiers()
 
   checkStripeStatus()
   checkDbStatus()
@@ -516,8 +503,8 @@ async function checkStripeStatus() {
   var pubKey = document.getElementById('stripePublicKey').value.trim()
   var portalLink = document.getElementById('stripePortalLink').value.trim()
 
-  // Check if any tier has a stripe link
-  var hasTierLink = allTiers.some(function(t) { return t.stripe_payment_link && t.stripe_payment_link.indexOf('stripe.com') > -1 })
+  // Check if any tier has a Stripe price configured (see Admin → Tiers)
+  var hasTierLink = allTiers.some(function(t) { return !!t.stripe_price_id })
 
   var dot = document.getElementById('stripeStatusDot')
   var text = document.getElementById('stripeStatusText')
