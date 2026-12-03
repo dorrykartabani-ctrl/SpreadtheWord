@@ -460,7 +460,6 @@ const SECTION_TYPES = {
   pricing: { label: 'Pricing', icon: 'payments', chipClass: 'chip-pricing', description: 'Subscription grids', defaultData: { section_title: 'THE CAUSE', section_subtitle: 'Enlist Today', tier_ids: [] } },
   pwa_install: { label: 'App Install (PWA)', icon: 'install_mobile', chipClass: 'chip-cta', description: 'Home screen install instructions', defaultData: { section_title: 'JOIN THE MISSION', section_subtitle: 'Deploy to Mobile', ios_text: 'Launch Safari. Tap Share...', android_text: 'Open Chrome. Tap menu...' } },
   waitlist: { label: 'Waitlist Form', icon: 'group_add', chipClass: 'chip-gallery', description: 'Email capture block', defaultData: { section_title: 'Phase 2', section_subtitle: 'Coming Soon', body_text: 'Join the waitlist.', button_text: 'Join Waitlist' } },
-  socials: { label: 'Footer Social Links', icon: 'share', chipClass: 'chip-cta', description: 'Footer social icons', defaultData: { items: [{ platform: 'instagram', label: 'Instagram', url: '' }] } },
     header: {
     label: 'Site Header',
     icon: 'web_asset',
@@ -665,9 +664,7 @@ function renderEditor() {
     case 'waitlist':
       fieldsHTML = `${fieldText('Section Eyebrow', 'section_title', d)} ${fieldText('Main Headline', 'section_subtitle', d)} ${fieldTextarea('Body', 'body_text', d, '', 3)} ${fieldText('Button Text', 'button_text', d)}`; break;
       
-    case 'socials':
-      fieldsHTML = `<div class="field-group"><label class="field-label">Footer Socials</label><div id="repeater-socials-items">${(d.items||[]).map((item, i) => socialItemHTML('socials', i, item)).join('')}</div><button onclick="addRepeaterItem('socials','items',socialItemHTML)" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-c text-[11px] font-bold"><span class="material-symbols-outlined text-[14px]">add</span>Add Platform</button></div>`; break;
-          case 'header':
+    case 'header':
       fieldsHTML = `
         <p class="field-label font-bold text-primary mb-2">Brand</p>
         ${fieldText('Brand Name', 'brand_name', d)}
@@ -733,7 +730,7 @@ function renderEditor() {
             </select>
           </div>
         </div>
-        <p class="field-hint mt-2">Social icon URLs still come from the <b>platforms</b> table / Footer Social Links section.</p>`;
+        <p class="field-hint mt-2">Social icons &amp; links come from <b>Admin &rarr; Social Platforms</b> (set a Profile URL there for any platform you want to appear here).</p>`;
       break;
     case 'custom': fieldsHTML = `${fieldTextarea('HTML', 'html_content', d, '', 8)}`; break;
   }
@@ -748,12 +745,6 @@ function cardItemHTML(type, i, item = {}) {
 
 function testimonialItemHTML(type, i, item = {}) {
   return `<div class="repeater-item" data-index="${i}"><div class="remove-btn" onclick="removeRepeaterItem('${type}','items',${i})"><span class="material-symbols-outlined text-[14px]">close</span></div><textarea class="field-textarea mb-2" data-repeater="${type}-items-${i}-quote" rows="2" placeholder="Quote..." oninput="markDirty()">${escapeHtml(item.quote||'')}</textarea><div class="grid grid-cols-3 gap-3"><input type="text" class="field-input" data-repeater="${type}-items-${i}-author" value="${escapeAttr(item.author||'')}" placeholder="Author" oninput="markDirty()"><input type="text" class="field-input" data-repeater="${type}-items-${i}-role" value="${escapeAttr(item.role||'')}" placeholder="Role" oninput="markDirty()"><input type="text" class="field-input" data-repeater="${type}-items-${i}-avatar" value="${escapeAttr(item.avatar||'')}" placeholder="Avatar URL" oninput="markDirty()"></div></div>`;
-}
-
-function socialItemHTML(type, i, item = {}) {
-  const p = item.platform || 'instagram';
-  const opts = ['instagram','facebook','x','youtube','tiktok','linkedin','whatsapp','telegram','threads','snapchat','truthsocial'].map(x => `<option value="${x}" ${p===x?'selected':''}>${x}</option>`).join('');
-  return `<div class="repeater-item" data-index="${i}"><div class="remove-btn" onclick="removeRepeaterItem('${type}','items',${i})"><span class="material-symbols-outlined text-[14px]">close</span></div><div class="grid grid-cols-3 gap-3"><select class="field-input" data-repeater="${type}-items-${i}-platform" onchange="markDirty()">${opts}</select><input type="text" class="field-input" data-repeater="${type}-items-${i}-label" value="${escapeAttr(item.label||'')}" placeholder="Label" oninput="markDirty()"><input type="url" class="field-input" data-repeater="${type}-items-${i}-url" value="${escapeAttr(item.url||'')}" placeholder="https://" oninput="markDirty()"></div></div>`;
 }
 
 function statItemHTML(type, i, item = {}) {
