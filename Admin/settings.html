@@ -222,65 +222,6 @@
     <div class="max-w-3xl mx-auto space-y-6">
 
       <!-- ═══════════════════════════════════════ -->
-      <!-- SOCIAL MEDIA LINKS -->
-      <!-- ═══════════════════════════════════════ -->
-      <section class="section-card">
-        <div class="section-header">
-          <div class="sect-label">
-            <div class="sect-icon"><span class="material-symbols-outlined" style="font-size:18px;">share</span></div>
-            <div>
-              <h3 class="font-headline font-bold text-on-surface" style="font-size:15px;">Social Media Links</h3>
-              <p class="font-body text-on-surface-variant mt-0.5" style="font-size:11px;">Displayed on landing page footer</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="section-body space-y-3">
-          <div class="flex items-center gap-3">
-            <img src="https://cdn.simpleicons.org/instagram/E4405F" class="w-9 h-9 flex-shrink-0" alt="Instagram">
-            <div class="flex-1">
-              <label class="font-body text-on-surface-variant block mb-1" style="font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;">Instagram</label>
-              <input id="socialInstagram" type="url" placeholder="https://instagram.com/yourhandle" class="form-input w-full rounded-lg px-3 py-2 font-body placeholder:text-outline-variant" style="font-size:13px;">
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <img src="https://cdn.simpleicons.org/facebook/1877F2" class="w-9 h-9 flex-shrink-0" alt="Facebook">
-            <div class="flex-1">
-              <label class="font-body text-on-surface-variant block mb-1" style="font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;">Facebook</label>
-              <input id="socialFacebook" type="url" placeholder="https://facebook.com/yourpage" class="form-input w-full rounded-lg px-3 py-2 font-body placeholder:text-outline-variant" style="font-size:13px;">
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <img src="https://cdn.simpleicons.org/x/000000" class="w-9 h-9 flex-shrink-0" alt="X">
-            <div class="flex-1">
-              <label class="font-body text-on-surface-variant block mb-1" style="font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;">X / Twitter</label>
-              <input id="socialTwitter" type="url" placeholder="https://x.com/yourhandle" class="form-input w-full rounded-lg px-3 py-2 font-body placeholder:text-outline-variant" style="font-size:13px;">
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <img src="https://cdn.simpleicons.org/youtube/FF0000" class="w-9 h-9 flex-shrink-0" alt="YouTube">
-            <div class="flex-1">
-              <label class="font-body text-on-surface-variant block mb-1" style="font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;">YouTube</label>
-              <input id="socialYoutube" type="url" placeholder="https://youtube.com/@yourchannel" class="form-input w-full rounded-lg px-3 py-2 font-body placeholder:text-outline-variant" style="font-size:13px;">
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <img src="https://cdn.simpleicons.org/tiktok/000000" class="w-9 h-9 flex-shrink-0" alt="TikTok">
-            <div class="flex-1">
-              <label class="font-body text-on-surface-variant block mb-1" style="font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;">TikTok</label>
-              <input id="socialTiktok" type="url" placeholder="https://tiktok.com/@yourhandle" class="form-input w-full rounded-lg px-3 py-2 font-body placeholder:text-outline-variant" style="font-size:13px;">
-            </div>
-          </div>
-
-          <button onclick="saveSocialLinks(this)" class="save-btn w-full py-3 signature-gradient text-on-primary font-headline font-semibold rounded-xl active:scale-[0.98] transition-transform flex items-center justify-center gap-2 mt-2" style="font-size:13px;">
-            <span class="material-symbols-outlined" style="font-size:16px;">save</span>
-            <span>Save Social Links</span>
-          </button>
-        </div>
-      </section>
-
-
-      <!-- ═══════════════════════════════════════ -->
       <!-- STRIPE INTEGRATION -->
       <!-- ═══════════════════════════════════════ -->
       <section class="section-card">
@@ -547,12 +488,7 @@ async function loadSettings() {
   if (results[0].data) {
     results[0].data.forEach(function(s) {
       var el = null
-      if (s.id === 'social_instagram') el = document.getElementById('socialInstagram')
-      else if (s.id === 'social_facebook') el = document.getElementById('socialFacebook')
-      else if (s.id === 'social_twitter') el = document.getElementById('socialTwitter')
-      else if (s.id === 'social_youtube') el = document.getElementById('socialYoutube')
-      else if (s.id === 'social_tiktok') el = document.getElementById('socialTiktok')
-      else if (s.id === 'support_email') el = document.getElementById('supportEmail')
+      if (s.id === 'support_email') el = document.getElementById('supportEmail')
       else if (s.id === 'default_publish_time') el = document.getElementById('defaultPublishTime')
       else if (s.id === 'stripe_public_key') el = document.getElementById('stripePublicKey')
       else if (s.id === 'stripe_portal_link') el = document.getElementById('stripePortalLink')
@@ -649,20 +585,6 @@ function markSaved(btn) {
     btn.classList.remove('saved')
     btn.innerHTML = origHtml
   }, 1500)
-}
-
-async function saveSocialLinks(btn) {
-  if (btn) btn.classList.add('saving')
-  await Promise.all([
-    saveSetting('social_instagram', document.getElementById('socialInstagram').value.trim()),
-    saveSetting('social_facebook', document.getElementById('socialFacebook').value.trim()),
-    saveSetting('social_twitter', document.getElementById('socialTwitter').value.trim()),
-    saveSetting('social_youtube', document.getElementById('socialYoutube').value.trim()),
-    saveSetting('social_tiktok', document.getElementById('socialTiktok').value.trim())
-  ])
-  if (btn) btn.classList.remove('saving')
-  markSaved(btn)
-  showToast('Social links saved')
 }
 
 async function saveStripeSettings(btn) {
