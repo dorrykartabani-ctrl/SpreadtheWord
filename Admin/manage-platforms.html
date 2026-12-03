@@ -78,6 +78,13 @@
     .badge-ratio{background:#f0f5fa;color:#234a6c}
     .badge-upload{background:#fff4e5;color:#9a6700}
     .badge-api{background:#e8f5e9;color:#2e7d32}
+
+    .mp-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:9999px;background:#f5f4ed;border:1px solid #e9e8e1;font-size:12px;font-weight:700;color:#5e6059;cursor:pointer;transition:all .15s}
+    .mp-pill:hover{border-color:#b2b2ab}
+    .mp-pill.active{background:#3d6285;color:#fff;border-color:#3d6285}
+    .media-pick-tile{aspect-ratio:1/1;background:#f5f4ed;border-radius:12px;overflow:hidden;border:1px solid #e9e8e1;cursor:pointer;transition:all .15s;position:relative}
+    .media-pick-tile:hover{border-color:#3d6285;transform:scale(1.03)}
+    .media-pick-tile img{width:100%;height:100%;object-fit:cover;display:block}
   </style>
 </head>
 <body class="min-h-screen flex">
@@ -234,6 +241,31 @@
         </div>
       </div>
 
+      <div>
+        <label class="field-label">Platform Logo (optional)</label>
+        <div class="flex items-center gap-3">
+          <div id="iconImgPreviewWrap" class="w-11 h-11 rounded-lg overflow-hidden border border-surface-chigh bg-surface-clow flex items-center justify-center flex-shrink-0 hidden">
+            <img id="iconImgPreview" src="" class="w-full h-full object-cover">
+          </div>
+          <button type="button" onclick="openIconPicker()" class="px-3 py-2 rounded-lg bg-surface-c hover:bg-surface-chigh text-on-surface font-body font-semibold text-xs flex items-center gap-1.5">
+            <span class="material-symbols-outlined" style="font-size:16px;">photo_library</span>Browse Media Library
+          </button>
+          <button type="button" id="clearIconBtn" onclick="clearIconImage()" class="hidden px-3 py-2 rounded-lg text-tertiary hover:bg-red-50 font-body font-semibold text-xs">Remove</button>
+        </div>
+        <p class="field-hint">If set, this real logo is used everywhere instead of the Icon emoji/letter above (home page, share sheet, settings).</p>
+      </div>
+
+      <div class="pt-2 border-t border-surface-chigh">
+        <p class="font-headline font-bold text-on-surface mb-2" style="font-size:12px;">Your Organization's Page</p>
+        <label class="field-label">Profile URL</label>
+        <input type="text" id="fProfileUrl" class="field-input" placeholder="https://facebook.com/YourPage">
+        <p class="field-hint">Shown as a footer icon on the homepage that links visitors straight to your org's page on this platform. Leave blank to hide this platform from the homepage footer.</p>
+      </div>
+
+      <div class="pt-2 border-t border-surface-chigh">
+        <p class="font-headline font-bold text-on-surface mb-2" style="font-size:12px;">Share Destination <span class="font-body font-normal text-on-surface-variant" style="font-size:11px;">— used when a user shares a quote to this platform</span></p>
+      </div>
+
       <div class="grid grid-cols-3 gap-3">
         <div>
           <label class="field-label">Aspect Ratio</label>
@@ -305,6 +337,30 @@
   </div>
 </div>
 
+<!-- ICON PICKER MODAL (Media Library) -->
+<div id="iconPickerModal" class="modal-overlay" onclick="if(event.target===this)closeIconPicker()">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-surface-chigh">
+      <h3 class="font-headline font-bold text-on-surface" style="font-size:16px;">Choose Platform Logo</h3>
+      <button onclick="closeIconPicker()" class="w-8 h-8 rounded-lg hover:bg-surface-c flex items-center justify-center">
+        <span class="material-symbols-outlined text-outline" style="font-size:20px;">close</span>
+      </button>
+    </div>
+    <div class="p-6 overflow-y-auto">
+      <div class="flex gap-2 mb-4">
+        <button onclick="loadIconMedia('icon')" id="ip-icon" class="mp-pill active">Icons &amp; Logos</button>
+        <button onclick="loadIconMedia('all')" id="ip-all" class="mp-pill">All Media</button>
+      </div>
+      <div id="iconPickerGrid" class="grid grid-cols-4 gap-3">
+        <div class="col-span-full py-8 text-center text-xs text-outline">Loading…</div>
+      </div>
+    </div>
+    <div class="px-6 py-4 border-t border-surface-chigh flex justify-end">
+      <button onclick="closeIconPicker()" class="px-4 py-2 rounded-lg bg-surface-c text-on-surface font-body font-semibold text-xs">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast toast-success"></div>
 
 <script>
@@ -318,6 +374,7 @@ const supabaseClient = supabase.createClient(
 
 let platforms = [];
 let editingId = null;
+let currentIconUrl = null;
 
 const RATIO_DIMS = {
   '1:1':  { w: 1080, h: 1080 },
@@ -408,8 +465,8 @@ function renderPlatforms() {
 
   list.innerHTML = filtered.map(p => `
     <div class="platform-row ${p.is_active ? '' : 'inactive'}">
-      <div class="icon-preview" style="background:${p.icon_bg || '#3d6285'};color:${p.icon_color || '#fff'};">
-        ${escapeHtml(p.icon || '?')}
+      <div class="icon-preview" style="background:${p.icon_bg || '#3d6285'};color:${p.icon_color || '#fff'};overflow:hidden;">
+        ${p.icon_url ? `<img src="${escapeHtml(p.icon_url)}" style="width:100%;height:100%;object-fit:cover;">` : escapeHtml(p.icon || '?')}
       </div>
 
       <div class="flex-1 min-w-0">
@@ -457,6 +514,7 @@ async function togglePlatform(id, currentStatus) {
 
 function openPlatformModal(platform = null) {
   editingId = platform ? platform.id : null;
+  currentIconUrl = platform?.icon_url || null;
   document.getElementById('modalTitle').textContent = platform ? 'Edit Platform' : 'Add Platform';
   document.getElementById('deleteBtn').classList.toggle('hidden', !platform);
 
@@ -469,6 +527,7 @@ function openPlatformModal(platform = null) {
   document.getElementById('fWidth').value = platform?.width || 1080;
   document.getElementById('fHeight').value = platform?.height || 1080;
   document.getElementById('fCharLimit').value = platform?.char_limit || 2200;
+  document.getElementById('fProfileUrl').value = platform?.profile_url || '';
   document.getElementById('fMobileUrl').value = platform?.mobile_url || '';
   document.getElementById('fDesktopUrl').value = platform?.desktop_url || '';
   document.getElementById('fShareUrl').value = platform?.share_url || '';
@@ -476,7 +535,7 @@ function openPlatformModal(platform = null) {
   document.getElementById('fOrder').value = platform?.display_order ?? 100;
   document.getElementById('fRequiresUpload').checked = platform?.requires_upload !== false;
 
-  updateLivePreview();
+  refreshIconImageUI();
   document.getElementById('platformModal').classList.add('open');
 }
 
@@ -504,9 +563,84 @@ function updateLivePreview() {
   const bg = document.getElementById('fIconBg').value || '#3d6285';
   const color = document.getElementById('fIconColor').value || '#FFFFFF';
   const el = document.getElementById('liveIconPreview');
-  el.textContent = icon;
   el.style.background = bg;
   el.style.color = color;
+  if (currentIconUrl) {
+    el.innerHTML = `<img src="${escapeHtml(currentIconUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">`;
+  } else {
+    el.textContent = icon;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// ICON PICKER (Media Library)
+// ═══════════════════════════════════════════════════════════
+function refreshIconImageUI() {
+  const wrap = document.getElementById('iconImgPreviewWrap');
+  const img = document.getElementById('iconImgPreview');
+  const clearBtn = document.getElementById('clearIconBtn');
+  if (currentIconUrl) {
+    img.src = currentIconUrl;
+    wrap.classList.remove('hidden');
+    clearBtn.classList.remove('hidden');
+  } else {
+    wrap.classList.add('hidden');
+    clearBtn.classList.add('hidden');
+  }
+  updateLivePreview();
+}
+
+function clearIconImage() {
+  currentIconUrl = null;
+  refreshIconImageUI();
+}
+
+function openIconPicker() {
+  document.getElementById('iconPickerModal').classList.add('open');
+  loadIconMedia('icon');
+}
+
+function closeIconPicker() {
+  document.getElementById('iconPickerModal').classList.remove('open');
+}
+
+async function loadIconMedia(category) {
+  const grid = document.getElementById('iconPickerGrid');
+  grid.innerHTML = '<div class="col-span-full py-8 text-center text-xs text-outline">Loading…</div>';
+  document.querySelectorAll('#iconPickerModal .mp-pill').forEach(p => p.classList.remove('active'));
+  document.getElementById(category === 'icon' ? 'ip-icon' : 'ip-all')?.classList.add('active');
+
+  try {
+    let query = supabaseClient
+      .from('media')
+      .select('id, url, type, label, name')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+    if (category === 'icon') query = query.eq('type', 'icon');
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    if (!data || !data.length) {
+      grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-outline">No media found.<br><a href="manage-media.html" class="text-primary font-bold underline">Upload a logo in Media Library</a> under "Icons &amp; Logos".</div>`;
+      return;
+    }
+
+    grid.innerHTML = data.map(m => `
+      <div class="media-pick-tile" onclick="selectIconMedia('${escapeAttr(m.url || '')}')" title="${escapeHtml(m.label || m.name || 'Media')}">
+        <img src="${escapeHtml(m.url)}" loading="lazy">
+      </div>
+    `).join('');
+  } catch (e) {
+    console.error('Icon media load error:', e);
+    grid.innerHTML = '<div class="col-span-full py-8 text-center text-xs text-rose-500">Error loading media.</div>';
+  }
+}
+
+function selectIconMedia(url) {
+  currentIconUrl = url;
+  refreshIconImageUI();
+  closeIconPicker();
 }
 
 async function savePlatform() {
@@ -525,10 +659,12 @@ async function savePlatform() {
     icon,
     icon_bg: document.getElementById('fIconBg').value.trim() || '#3d6285',
     icon_color: document.getElementById('fIconColor').value.trim() || '#FFFFFF',
+    icon_url: currentIconUrl || null,
     aspect_ratio: document.getElementById('fAspect').value,
     width: parseInt(document.getElementById('fWidth').value) || 1080,
     height: parseInt(document.getElementById('fHeight').value) || 1080,
     char_limit: parseInt(document.getElementById('fCharLimit').value) || 2200,
+    profile_url: document.getElementById('fProfileUrl').value.trim() || null,
     mobile_url: document.getElementById('fMobileUrl').value.trim() || null,
     desktop_url: document.getElementById('fDesktopUrl').value.trim() || null,
     share_url: document.getElementById('fShareUrl').value.trim() || null,
@@ -585,6 +721,16 @@ function escapeHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+// Safe for embedding inside a single-quoted inline onclick="...('VALUE')" attribute
+function escapeAttr(str) {
+  return String(str || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 function showToast(msg, isError = false) {
