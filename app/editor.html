@@ -166,12 +166,7 @@
           </button>
         </div>
         <div class="overflow-x-auto pb-1 flex gap-1.5 no-scrollbar" id="platformRatioBar">
-          <button onclick="setPlatformRatio('facebook')" id="btn-rat-facebook" class="pill active">Facebook (4:5)</button>
-          <button onclick="setPlatformRatio('instagram')" id="btn-rat-instagram" class="pill">Instagram (4:5)</button>
-          <button onclick="setPlatformRatio('tiktok')" id="btn-rat-tiktok" class="pill">TikTok (9:16)</button>
-          <button onclick="setPlatformRatio('youtube')" id="btn-rat-youtube" class="pill">Shorts (9:16)</button>
-          <button onclick="setPlatformRatio('whatsapp')" id="btn-rat-whatsapp" class="pill">Square (1:1)</button>
-          <button onclick="setPlatformRatio('twitter')" id="btn-rat-twitter" class="pill">X (16:9)</button>
+          <div class="pill" style="opacity:.5;">Loading…</div>
         </div>
       </div>
 
@@ -520,31 +515,8 @@
         </div>
         <button onclick="closePlatformModal()" class="text-outline"><span class="material-symbols-outlined">close</span></button>
       </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="postToPlatform('facebook')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
-          <div class="w-9 h-9 rounded-lg bg-[#1877f2] text-white flex items-center justify-center font-bold text-xs">FB</div>
-          <div><p class="font-headline font-bold text-xs">Facebook</p><p class="text-[10px] text-outline">Caption + Auto Photo</p></div>
-        </button>
-        <button onclick="postToPlatform('instagram')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
-          <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs">IG</div>
-          <div><p class="font-headline font-bold text-xs">Instagram</p><p class="text-[10px] text-outline">Post / Reel (4:5)</p></div>
-        </button>
-        <button onclick="postToPlatform('tiktok')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
-          <div class="w-9 h-9 rounded-lg bg-black text-white flex items-center justify-center font-bold text-xs">TT</div>
-          <div><p class="font-headline font-bold text-xs">TikTok</p><p class="text-[10px] text-outline">Story / Video (9:16)</p></div>
-        </button>
-        <button onclick="postToPlatform('youtube')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
-          <div class="w-9 h-9 rounded-lg bg-[#ff0000] text-white flex items-center justify-center font-bold text-xs">YT</div>
-          <div><p class="font-headline font-bold text-xs">YouTube</p><p class="text-[10px] text-outline">Shorts (9:16)</p></div>
-        </button>
-        <button onclick="postToPlatform('whatsapp')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
-          <div class="w-9 h-9 rounded-lg bg-[#25d366] text-white flex items-center justify-center font-bold text-xs">WA</div>
-          <div><p class="font-headline font-bold text-xs">WhatsApp</p><p class="text-[10px] text-outline">Status (1:1)</p></div>
-        </button>
-        <button onclick="postToPlatform('download')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
-          <div class="w-9 h-9 rounded-lg bg-surface-low text-primary flex items-center justify-center font-bold text-xs"><span class="material-symbols-outlined text-[18px]">download</span></div>
-          <div><p class="font-headline font-bold text-xs">Save Image</p><p class="text-[10px] text-outline">To Device</p></div>
-        </button>
+      <div class="grid grid-cols-2 gap-2.5" id="shareModalGrid">
+        <div class="col-span-full py-6 text-center text-xs text-outline">Loading platforms…</div>
       </div>
     </div>
   </div>
@@ -601,15 +573,89 @@
       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5oeW1hZHV0dWhwamdraXVyaWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5OTI5NzgsImV4cCI6MjA5NTU2ODk3OH0.kC5Ytuoi8Sy97ZTSZ8lEWeH1rngcbeHSxobOMIQahkM'
     );
 
-    const PLATFORMS = {
-      'facebook':  { name: 'Facebook',  ratio: '4/5', w: 1080, h: 1350, color: '#1877f2' },
-      'instagram': { name: 'Instagram', ratio: '4/5', w: 1080, h: 1350, color: '#0095f6' },
-      'tiktok':    { name: 'TikTok',    ratio: '9/16', w: 1080, h: 1920, color: '#25f4ee' },
-      'youtube':   { name: 'YouTube Shorts', ratio: '9/16', w: 1080, h: 1920, color: '#ff0000' },
-      'whatsapp':  { name: 'WhatsApp',  ratio: '1/1', w: 1080, h: 1080, color: '#25d366' },
-      'twitter':   { name: 'X / Twitter', ratio: '16/9', w: 1920, h: 1080, color: '#1d9bf0' },
-      'download':  { name: 'Standard',  ratio: '4/5', w: 1080, h: 1350, color: '#3d6285' }
-    };
+    // Platforms are loaded live from Admin → Social Platforms (see loadPlatformsData()).
+    // This is only a last-resort fallback if that table is empty/unreachable.
+    const FALLBACK_PLATFORMS = [
+      { slug: 'facebook', label: 'Facebook', icon: 'f', icon_bg: '#1877f2', icon_color: '#fff', icon_url: null, aspect_ratio: '4:5', width: 1080, height: 1350, requires_upload: true, mobile_url: null, desktop_url: 'https://www.facebook.com/', share_url: null, instructions: 'Create a post, upload the image, paste the caption' },
+      { slug: 'instagram', label: 'Instagram', icon: '📸', icon_bg: '#e4405f', icon_color: '#fff', icon_url: null, aspect_ratio: '4:5', width: 1080, height: 1350, requires_upload: true, mobile_url: 'instagram://', desktop_url: 'https://www.instagram.com/', share_url: null, instructions: 'Create a post, upload the image, paste the caption' },
+      { slug: 'whatsapp', label: 'WhatsApp', icon: '💬', icon_bg: '#25d366', icon_color: '#fff', icon_url: null, aspect_ratio: '1:1', width: 1080, height: 1080, requires_upload: false, mobile_url: 'whatsapp://send?text={text}', desktop_url: 'https://api.whatsapp.com/send?text={text}', share_url: 'https://api.whatsapp.com/send?text={text}', instructions: null }
+    ];
+    let allPlatforms = [];
+
+    function getPlatform(slug) {
+      return allPlatforms.find(p => p.slug === slug) || allPlatforms[0] || null;
+    }
+
+    function aspectRatioToCss(ratio) {
+      return (ratio || '4:5').replace(':', '/');
+    }
+
+    // Derives how the social-preview mockup should look (caption above vs below image,
+    // vertical "reels" framing) from the platform's own configured aspect ratio / slug,
+    // so any platform an admin adds — not just the original hardcoded set — renders sensibly.
+    function getMockupStyle(platform) {
+      if (!platform) return 'feed-top';
+      const ratio = (platform.aspect_ratio || '').trim();
+      const slug = (platform.slug || '').toLowerCase();
+      if (ratio === '9:16') return 'reels';
+      if (slug.indexOf('instagram') !== -1) return 'feed-bottom';
+      return 'feed-top';
+    }
+
+    function fillUrlTemplate(template, caption) {
+      if (!template) return null;
+      return template
+        .replace(/\{text\}/g, encodeURIComponent(caption))
+        .replace(/\{url\}/g, encodeURIComponent('https://gospreadtheword.app'));
+    }
+
+    async function loadPlatformsData() {
+      try {
+        const { data, error } = await supabaseClient
+          .from('platforms')
+          .select('*')
+          .eq('is_active', true)
+          .order('display_order', { ascending: true });
+        allPlatforms = (!error && data && data.length > 0) ? data : FALLBACK_PLATFORMS;
+      } catch (e) {
+        allPlatforms = FALLBACK_PLATFORMS;
+      }
+      renderPlatformRatioBar();
+      renderShareModalButtons();
+    }
+
+    function renderPlatformRatioBar() {
+      const bar = document.getElementById('platformRatioBar');
+      if (!bar) return;
+      bar.innerHTML = allPlatforms.map(p => `
+        <button onclick="setPlatformRatio('${p.slug}')" id="btn-rat-${p.slug}" class="pill">${escapeHtml(p.label)} (${escapeHtml(p.aspect_ratio || '4:5')})</button>
+      `).join('');
+    }
+
+    function renderShareModalButtons() {
+      const grid = document.getElementById('shareModalGrid');
+      if (!grid) return;
+
+      const platformButtons = allPlatforms.map(p => {
+        const iconHtml = p.icon_url
+          ? `<img src="${escapeHtml(p.icon_url)}" class="w-full h-full object-cover">`
+          : escapeHtml(p.icon || (p.label || '?').substring(0, 2).toUpperCase());
+        const subtitle = (p.aspect_ratio || '') + (p.requires_upload ? ' • Caption + Auto Photo' : ' • Direct Share');
+        return `
+          <button onclick="postToPlatform('${p.slug}')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-xs overflow-hidden flex-shrink-0" style="background:${escapeHtml(p.icon_bg || '#3d6285')};color:${escapeHtml(p.icon_color || '#fff')};">${iconHtml}</div>
+            <div><p class="font-headline font-bold text-xs">${escapeHtml(p.label)}</p><p class="text-[10px] text-outline">${escapeHtml(subtitle)}</p></div>
+          </button>`;
+      }).join('');
+
+      const downloadButton = `
+        <button onclick="postToPlatform('download')" class="p-3 rounded-xl border border-surface-c hover:border-primary flex items-center gap-2.5 bg-white transition-all text-left">
+          <div class="w-9 h-9 rounded-lg bg-surface-low text-primary flex items-center justify-center font-bold text-xs flex-shrink-0"><span class="material-symbols-outlined text-[18px]">download</span></div>
+          <div><p class="font-headline font-bold text-xs">Save Image</p><p class="text-[10px] text-outline">To Device</p></div>
+        </button>`;
+
+      grid.innerHTML = platformButtons + downloadButton;
+    }
 
     // App State
     let currentStep = 1; // 1 = Landing Choose View, 2 = Full Studio
@@ -758,28 +804,31 @@
       const engageBar = document.getElementById('mockupEngagementBar');
       const card = document.getElementById('socialMockupCard');
 
-      // Constrain width to a vertical phone frame for 9:16 TikTok/Shorts so it looks authentic
-      if (currentPlatform === 'tiktok' || currentPlatform === 'youtube') {
+      const style = getMockupStyle(getPlatform(currentPlatform));
+
+      // Constrain width to a vertical phone frame for reels-style (9:16) platforms so it looks authentic
+      if (style === 'reels') {
         card.className = "w-full max-w-[340px] mx-auto bg-black rounded-3xl border-4 border-slate-900 shadow-xl overflow-hidden transition-all duration-300";
       } else {
         card.className = "w-full mx-auto bg-white rounded-2xl border border-surface-c shadow-md overflow-hidden transition-all duration-300";
       }
 
-      if (currentPlatform === 'facebook' || currentPlatform === 'twitter') {
+      if (style === 'feed-top') {
         topCap.classList.remove('hidden');
         bottomCap.classList.add('hidden');
         header.classList.remove('hidden');
         followBtn.classList.remove('hidden');
         reelsOver.classList.add('hidden');
         engageBar.classList.remove('hidden');
-      } else if (currentPlatform === 'instagram') {
+      } else if (style === 'feed-bottom') {
         topCap.classList.add('hidden');
         bottomCap.classList.remove('hidden');
         header.classList.remove('hidden');
         followBtn.classList.add('hidden');
         reelsOver.classList.add('hidden');
         engageBar.classList.remove('hidden');
-      } else if (currentPlatform === 'tiktok' || currentPlatform === 'youtube') {
+      } else {
+        // reels
         topCap.classList.add('hidden');
         bottomCap.classList.remove('hidden');
         bottomCap.className = "px-3.5 py-3 text-xs text-white bg-slate-900 leading-relaxed font-normal";
@@ -787,12 +836,6 @@
         reelsOver.classList.remove('hidden');
         engageBar.classList.add('hidden');
         return;
-      } else {
-        topCap.classList.remove('hidden');
-        bottomCap.classList.add('hidden');
-        header.classList.remove('hidden');
-        reelsOver.classList.add('hidden');
-        engageBar.classList.remove('hidden');
       }
       bottomCap.className = bottomCap.classList.contains('hidden')
         ? "hidden px-3.5 py-2.5 text-xs text-slate-800 leading-relaxed font-normal border-t border-slate-100"
@@ -815,13 +858,15 @@
     // INITIALIZATION & DIRECT DB FETCH
     // ════════════════════════════════════════════
     async function init() {
+      await loadPlatformsData();
+
       const { data: session } = await supabaseClient.auth.getSession();
       if (session?.session) {
         currentUser = session.session.user;
         const profile = await supabaseClient.from('profiles').select('default_platform, full_name').eq('id', currentUser.id).single();
         if (profile?.data?.default_platform) {
           const pref = profile.data.default_platform.toLowerCase();
-          if (PLATFORMS[pref]) currentPlatform = pref;
+          if (allPlatforms.some(p => p.slug === pref)) currentPlatform = pref;
         }
         if (profile?.data?.full_name) {
           document.getElementById('mockupAccountName').textContent = profile.data.full_name;
@@ -879,14 +924,17 @@
     // PLATFORM RATIO & ADAPTIVE MOCKUP
     // ════════════════════════════════════════════
     function setPlatformRatio(platformKey) {
-      currentPlatform = PLATFORMS[platformKey] ? platformKey : 'facebook';
-      const config = PLATFORMS[currentPlatform];
-      canvas.width = config.w;
-      canvas.height = config.h;
-      canvas.style.setProperty('aspect-ratio', config.ratio, 'important');
+      const match = allPlatforms.find(p => p.slug === platformKey);
+      currentPlatform = match ? platformKey : (allPlatforms[0] ? allPlatforms[0].slug : 'facebook');
+      const config = getPlatform(currentPlatform);
+      if (!config) return;
+
+      canvas.width = config.width || 1080;
+      canvas.height = config.height || 1080;
+      canvas.style.setProperty('aspect-ratio', aspectRatioToCss(config.aspect_ratio), 'important');
 
       document.getElementById('platformLabel').innerHTML = `
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> ${config.name} (${config.ratio})
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> ${escapeHtml(config.label)} (${escapeHtml(config.aspect_ratio || '')})
       `;
       document.querySelectorAll('#platformRatioBar .pill').forEach(btn => btn.classList.remove('active'));
       document.getElementById('btn-rat-' + currentPlatform)?.classList.add('active');
@@ -1197,8 +1245,9 @@
       parts.push('gospreadtheword.app');
       const plainTextCaption = parts.join('\n\n');
 
-      const linkColor = PLATFORMS[currentPlatform]?.color || '#1877f2';
-      const isDarkMockup = (currentPlatform === 'tiktok' || currentPlatform === 'youtube');
+      const platformData = getPlatform(currentPlatform);
+      const linkColor = platformData?.icon_bg || '#1877f2';
+      const isDarkMockup = getMockupStyle(platformData) === 'reels';
       const textColorClass = isDarkMockup ? 'text-slate-100' : 'text-slate-800';
 
       let htmlCaption = '';
@@ -1229,11 +1278,11 @@
     function openPlatformModal() { document.getElementById('shareModal').classList.add('open'); }
     function closePlatformModal() { document.getElementById('shareModal').classList.remove('open'); }
 
-    async function postToPlatform(platform) {
+    async function postToPlatform(slug) {
       const caption = buildCaption();
       closePlatformModal();
-      if (platform !== 'download') {
-        setPlatformRatio(platform);
+      if (slug !== 'download') {
+        setPlatformRatio(slug);
       }
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1245,12 +1294,33 @@
       }
 
       const dataUrl = canvas.toDataURL('image/png');
+      const platform = slug === 'download' ? null : getPlatform(slug);
 
-      if (platform === 'facebook') {
-        const fbLink = document.createElement('a');
-        fbLink.download = `GSTW-Post-${Date.now()}.png`;
-        fbLink.href = dataUrl;
-        fbLink.click();
+      // Manual-upload platforms (can't receive an image via URL) need the file saved on-device first
+      if (slug === 'download' || (platform && platform.requires_upload)) {
+        const link = document.createElement('a');
+        link.download = `GSTW-${slug}-${Date.now()}.png`;
+        link.href = dataUrl;
+        link.click();
+      }
+
+      // Navigate to the platform's admin-configured destination (app deep link on mobile,
+      // share-intent / website URL otherwise), filling in {text}/{url} placeholders.
+      if (platform) {
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        const rawDest = (isMobile && platform.mobile_url) ? platform.mobile_url : (platform.share_url || platform.desktop_url || null);
+        const destUrl = fillUrlTemplate(rawDest, caption);
+        if (destUrl) {
+          if (/^https?:\/\//i.test(destUrl)) {
+            window.open(destUrl, '_blank');
+          } else {
+            // Custom app URL scheme (e.g. instagram://, fb://) must be navigated to directly
+            window.location.href = destUrl;
+          }
+        }
+        if (platform.instructions) {
+          showToast(platform.instructions);
+        }
       }
 
       if (currentUser && quoteData.id) {
@@ -1258,37 +1328,21 @@
           await supabaseClient.from('shares').insert({
             user_id: currentUser.id,
             quote_id: quoteData.id,
-            platform: platform,
-            created_at: new Date().toISOString()
+            platform: slug,
+            shared_at: new Date().toISOString()
           });
         } catch(e) {}
       }
 
-      if (platform === 'download') {
-        const link = document.createElement('a');
-        link.download = `GSTW-Quote-${Date.now()}.png`;
-        link.href = dataUrl;
-        link.click();
-      } else if (platform === 'instagram') {
-        window.open('https://instagram.com', '_blank');
-      } else if (platform === 'tiktok') {
-        window.open('https://tiktok.com', '_blank');
-      } else if (platform === 'youtube') {
-        window.open('https://youtube.com/shorts', '_blank');
-      } else if (platform === 'facebook') {
-        window.open('https://facebook.com', '_blank');
-      } else if (platform === 'whatsapp') {
-        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(caption)}`, '_blank');
-      }
-
       setTimeout(() => {
-        showCelebration(dataUrl, platform);
+        showCelebration(dataUrl, slug);
       }, 400);
     }
 
-    function showCelebration(imgSrc, platform) {
+    function showCelebration(imgSrc, slug) {
       document.getElementById('successImgThumb').src = imgSrc;
-      document.getElementById('successSub').textContent = `Shared to ${PLATFORMS[platform]?.name || 'Social Media'}!`;
+      const label = slug === 'download' ? 'Your Device' : (getPlatform(slug)?.label || 'Social Media');
+      document.getElementById('successSub').textContent = `Shared to ${label}!`;
       document.getElementById('successModal').classList.add('open');
       if (typeof confetti === 'function') {
         confetti({ particleCount: 75, spread: 60, origin: { y: 0.6 } });
