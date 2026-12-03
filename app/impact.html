@@ -457,11 +457,11 @@ async function loadUnifiedImpact() {
       supabaseClient.from('subscriptions').select('tier, status, plan, price').eq('user_id', currentUser.id).in('status', ['active', 'trialing']),
       supabaseClient.from('subscription_tiers').select('*').eq('is_active', true).order('price', { ascending: true }),
       supabaseClient.from('media').select('*').eq('type', 'tier'),
-      supabaseClient.from('shares').select('id, platform, created_at').eq('user_id', currentUser.id),
+      supabaseClient.from('shares').select('id, platform, shared_at').eq('user_id', currentUser.id),
       supabaseClient.from('profiles').select('id', { count: 'exact', head: true }).eq('referred_by', currentUser.id),
       supabaseClient.from('profiles').select('id', { count: 'exact', head: true }).eq('referred_by', currentUser.id).gte('created_at', oneWeekAgo),
       supabaseClient.from('donations').select('amount, status, created_at').eq('user_id', currentUser.id),
-      supabaseClient.from('platforms').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+      supabaseClient.from('platforms').select('*').eq('is_active', true).order('display_order', { ascending: true }),
       supabaseClient.from('shares').select('platform'),
       supabaseClient.from('profiles').select('country'),
       supabaseClient.from('donations').select('amount').in('status', ['completed', 'succeeded', 'paid'])
@@ -653,7 +653,7 @@ function renderPersonalMetrics() {
   var oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
   var personalShares = isWeek 
-    ? cachedUserData.allShares.filter(s => s.created_at >= oneWeekAgo).length
+    ? cachedUserData.allShares.filter(s => s.shared_at >= oneWeekAgo).length
     : cachedUserData.allShares.length;
 
   var personalRecruits = isWeek ? cachedUserData.recruitsWeek : cachedUserData.recruitsAll;
@@ -679,68 +679,89 @@ function renderPersonalMetrics() {
   document.getElementById('barGifts').style.width = giftPct + '%';
 }
 
+// Legacy/short platform codes that may still exist in older share logs
+var PLATFORM_ALIASES = { x: 'twitter', tw: 'twitter', fb: 'facebook', ig: 'instagram', wa: 'whatsapp', tt: 'tiktok' };
+
+// Strips generic prefixes like "desktop-facebook" / "quick-share" down to a comparable token
+function normalizePlatformToken(raw) {
+  var t = (raw || '').toLowerCase().trim();
+  t = t.replace(/^(desktop|quick|native|mobile)[-_]/, '');
+  return PLATFORM_ALIASES[t] || t;
+}
+
 function renderDynamicPlatforms(dbPlatforms, allGlobalShares) {
   var container = document.getElementById('platformListContainer');
   if (!container) return;
 
-  // Fallback defaults if platforms table is empty
+  // Fallback defaults if platforms table is empty/unreachable
   var platformDefs = (dbPlatforms && dbPlatforms.length > 0) ? dbPlatforms : [
-    { name: 'Facebook', slug: 'facebook', color: '#1877f2', code: 'FB' },
-    { name: 'WhatsApp', slug: 'whatsapp', color: '#25d366', code: 'WA' },
-    { name: 'Instagram', slug: 'instagram', color: '#e4405f', code: 'IG' },
-    { name: 'X (Twitter)', slug: 'x', color: '#0f172a', code: 'X' },
-    { name: 'TikTok & Shorts', slug: 'tiktok', color: '#f43f5e', code: 'TT' }
+    { label: 'Facebook', slug: 'facebook', icon: 'f', icon_bg: '#1877f2', icon_color: '#fff' },
+    { label: 'Instagram', slug: 'instagram', icon: '📸', icon_bg: '#e4405f', icon_color: '#fff' },
+    { label: 'WhatsApp', slug: 'whatsapp', icon: '💬', icon_bg: '#25d366', icon_color: '#fff' },
+    { label: 'X (Twitter)', slug: 'twitter', icon: '𝕏', icon_bg: '#0f172a', icon_color: '#fff' },
+    { label: 'TikTok', slug: 'tiktok', icon: '🎵', icon_bg: '#000000', icon_color: '#fff' }
   ];
 
-  // Count shares matching each platform
+  // Count shares matching each platform (handles messy legacy values like "desktop-facebook")
   var counts = {};
   var maxCount = 1;
-  var topName = platformDefs[0].name;
+  var topLabel = platformDefs[0].label;
   var topCount = -1;
 
   platformDefs.forEach(p => {
-    var key = (p.slug || p.name).toLowerCase();
-    counts[key] = 0;
+    counts[(p.slug || p.label).toLowerCase()] = 0;
   });
 
   allGlobalShares.forEach(s => {
-    var raw = (s.platform || '').toLowerCase().trim();
+    var token = normalizePlatformToken(s.platform);
+    if (!token) return;
+
+    // Pass 1: exact slug match
+    var matchedSlug = null;
     for (var p of platformDefs) {
-      var slug = (p.slug || p.name).toLowerCase();
-      if (raw.includes(slug) || (slug === 'facebook' && raw === 'fb') || (slug === 'whatsapp' && raw === 'wa') || (slug === 'instagram' && raw === 'ig') || (slug === 'x' && (raw === 'twitter' || raw === 'tw'))) {
-        counts[slug] = (counts[slug] || 0) + 1;
-        break;
+      var slug = (p.slug || p.label).toLowerCase();
+      if (token === slug) { matchedSlug = slug; break; }
+    }
+    // Pass 2: loose containment (only if no exact match found)
+    if (!matchedSlug) {
+      for (var p2 of platformDefs) {
+        var slug2 = (p2.slug || p2.label).toLowerCase();
+        if (token.includes(slug2) || slug2.includes(token)) { matchedSlug = slug2; break; }
       }
     }
+    if (matchedSlug) counts[matchedSlug] = (counts[matchedSlug] || 0) + 1;
   });
 
   platformDefs.forEach(p => {
-    var slug = (p.slug || p.name).toLowerCase();
+    var slug = (p.slug || p.label).toLowerCase();
     var cnt = counts[slug] || 0;
     if (cnt > maxCount) maxCount = cnt;
     if (cnt > topCount) {
       topCount = cnt;
-      topName = p.name;
+      topLabel = p.label;
     }
   });
 
-  safeSetText('topPlatformBadge', topCount > 0 ? ('Top: ' + topName) : 'Top: ' + topName);
+  safeSetText('topPlatformBadge', 'Top: ' + topLabel);
 
   container.innerHTML = platformDefs.map(p => {
-    var slug = (p.slug || p.name).toLowerCase();
+    var slug = (p.slug || p.label).toLowerCase();
     var count = counts[slug] || 0;
     var pct = Math.round((count / maxCount) * 100);
-    var color = p.color || '#3d6285';
-    var shortCode = p.code || p.name.substring(0, 2).toUpperCase();
+    var color = p.icon_bg || '#3d6285';
+
+    var iconHtml = p.icon_url
+      ? `<img src="${escapeHtml(p.icon_url)}" class="w-full h-full object-cover" alt="">`
+      : `<span style="color:${escapeHtml(color)};">${escapeHtml(p.icon || p.label.substring(0, 2).toUpperCase())}</span>`;
 
     return `
       <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs" style="background-color: ${color}15; color: ${color};">
-          ${shortCode}
+        <div class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs overflow-hidden" style="background-color: ${p.icon_url ? 'transparent' : color + '15'};">
+          ${iconHtml}
         </div>
         <div class="flex-1">
           <div class="flex justify-between text-xs font-bold mb-1">
-            <span class="text-slate-700">${escapeHtml(p.name)}</span>
+            <span class="text-slate-700">${escapeHtml(p.label)}</span>
             <span class="text-slate-900">${count.toLocaleString()}</span>
           </div>
           <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
