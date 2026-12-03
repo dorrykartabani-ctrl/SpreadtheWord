@@ -118,7 +118,7 @@
   function renderHeader(d, id) {
     const brand = d.brand_name || 'GSTW';
     const logo = d.logo_url || '/images/logo/logo-full-dark.png';
-    const showAdmin = d.show_admin !== false;
+    const showAdmin = String(d.show_admin) !== 'false';
     return `
       <header data-cms-id="${id || 'header'}" class="fixed top-0 left-0 w-full z-50 bg-cream/90 backdrop-blur-xl ghost-border border-t-0 border-l-0 border-r-0">
         <div class="max-w-7xl mx-auto px-6 lg:px-8 h-[72px] flex items-center justify-between">
@@ -137,9 +137,9 @@
   }
 
   function renderFooter(d, id) {
-    const showQuick = d.show_quick_links !== false;
-    const showLegal = d.show_legal !== false;
-    const showSocials = d.show_socials !== false;
+    const showQuick = String(d.show_quick_links) !== 'false';
+    const showLegal = String(d.show_legal) !== 'false';
+    const showSocials = String(d.show_socials) !== 'false';
     return `
       <footer data-cms-id="${id || 'footer'}" class="bg-dark py-16 px-6 lg:px-8">
         <div class="max-w-7xl mx-auto">
