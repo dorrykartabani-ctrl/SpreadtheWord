@@ -540,19 +540,30 @@
     const el = document.getElementById('footer-socials');
     if (!el) return;
     try {
-      const { data: platforms } = await supabaseClient
+      const { data: platforms, error } = await supabaseClient
         .from('platforms')
-        .select('name, url')
-        .eq('is_active', true);
-      if (!platforms || !platforms.length) return;
-      el.innerHTML = platforms.filter(p => p.url).map(p => `
-        <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"
-           class="w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/20 transition-all"
-           aria-label="${esc(p.name)}">
-          <span class="text-xs font-bold">${esc((p.name || '?').slice(0, 2).toUpperCase())}</span>
-        </a>
-      `).join('');
-    } catch (e) {}
+        .select('label, icon, icon_bg, icon_color, icon_url, profile_url')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
+      if (error) throw error;
+
+      const active = (platforms || []).filter(p => p.profile_url && p.profile_url.trim());
+      if (!active.length) { el.innerHTML = ''; return; }
+
+      el.innerHTML = active.map(p => {
+        const bg = esc(p.icon_bg || 'rgba(255,255,255,0.1)');
+        const inner = p.icon_url
+          ? `<img src="${esc(p.icon_url)}" alt="" class="w-full h-full object-cover">`
+          : `<span class="text-xs font-bold" style="color:${esc(p.icon_color || '#fff')}">${esc(p.icon || (p.label || '?').slice(0, 2).toUpperCase())}</span>`;
+        return `
+        <a href="${esc(p.profile_url)}" target="_blank" rel="noopener noreferrer"
+           class="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center overflow-hidden text-white/70 hover:text-white hover:opacity-80 transition-all"
+           style="background:${bg}"
+           aria-label="${esc(p.label)}">
+          ${inner}
+        </a>`;
+      }).join('');
+    } catch (e) { console.error('loadFooterSocials:', e); }
   }
 
   async function loadPage() {
