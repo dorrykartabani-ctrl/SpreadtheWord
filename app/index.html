@@ -269,7 +269,7 @@
   <main class="flex-1 px-8 pt-16 pb-32 flex flex-col">
 
     <!-- Empty breathing space -->
-    <div class="flex-[2]"></div>
+    <div id="spacerBefore" class="flex-[2]"></div>
 
     <!-- THE WORD -->
     <section>
@@ -285,11 +285,13 @@
             class="anim-source font-headline font-bold text-primary-container tracking-[0.15em] uppercase text-shadow-soft"
             style="font-size:12px;"></p>
         </div>
+        <div id="quoteCatPills" class="flex flex-wrap justify-center gap-1 mt-4"></div>
+        <div id="quoteHashtags" class="flex flex-wrap justify-center gap-1.5 mt-2"></div>
       </div>
     </section>
 
     <!-- Flexible space before CTAs -->
-    <div class="flex-[5]"></div>
+    <div id="spacerAfter" class="flex-[5]"></div>
 
     <!-- ═══ ACTION ZONE ═══ -->
     <section class="flex flex-col items-center gap-5">
@@ -456,6 +458,7 @@ var quickShareImageFile = null
 var quickShareImageDataUrl = null
 
 function isMobileDevice(){return /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)}
+function esc(str){ return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;') }
 function haptic(type){if(!navigator.vibrate)return;try{if(type==='light')navigator.vibrate(10);else if(type==='medium')navigator.vibrate(20);else if(type==='success')navigator.vibrate([15,40,15])}catch(e){}}
 
 // ════════════════════════════════════════════
@@ -637,10 +640,40 @@ async function loadTodaysQuote() {
       if (quote.home_font_weight) quoteEl.style.fontWeight = quote.home_font_weight
       if (quote.home_text_align) quoteEl.style.textAlign = quote.home_text_align
       if (quote.home_text_color) quoteEl.style.color = quote.home_text_color
+      if (quote.home_font_family) quoteEl.style.fontFamily = quote.home_font_family
+      quoteEl.style.textShadow = (quote.home_text_shadow === false)
+        ? 'none'
+        : '0 4px 20px rgba(0,0,0,0.8), 0 2px 6px rgba(0,0,0,0.5)'
+    }
+
+    var spacerBefore = document.getElementById('spacerBefore')
+    var spacerAfter = document.getElementById('spacerAfter')
+    if (spacerBefore && spacerAfter) {
+      if (quote.home_text_position === 'top') { spacerBefore.className = 'flex-[1]'; spacerAfter.className = 'flex-[6]' }
+      else if (quote.home_text_position === 'bottom') { spacerBefore.className = 'flex-[4]'; spacerAfter.className = 'flex-[3]' }
+      else { spacerBefore.className = 'flex-[2]'; spacerAfter.className = 'flex-[5]' }
     }
 
     var refEl = document.getElementById('quoteRef')
     if (refEl) refEl.textContent = (quote.source || 'GSTW').toUpperCase()
+
+    var catPillsEl = document.getElementById('quoteCatPills')
+    if (catPillsEl) {
+      var cats = (Array.isArray(quote.categories) && quote.categories.length > 0)
+        ? quote.categories
+        : (quote.category && quote.category.toLowerCase() !== 'none' ? [quote.category] : [])
+      catPillsEl.innerHTML = cats.map(function(c) {
+        return '<span class="bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded-full text-[9px] font-bold text-white/90 uppercase">' + esc(c) + '</span>'
+      }).join('')
+    }
+
+    var hashtagsEl = document.getElementById('quoteHashtags')
+    if (hashtagsEl) {
+      var tags = Array.isArray(quote.hashtags) ? quote.hashtags : []
+      hashtagsEl.innerHTML = tags.map(function(t) {
+        return '<span class="text-[10px] text-primary-container font-semibold tracking-wide opacity-90">' + esc(t) + '</span>'
+      }).join(' ')
+    }
 
     if (quote.context && quote.context.trim()) {
       currentQuoteContext = { text: quote.text, source: quote.source, context: quote.context }
@@ -659,6 +692,10 @@ function setFallbackQuote() {
   var refEl = document.getElementById('quoteRef')
   if (quoteEl) quoteEl.textContent = 'The Word is with you today.'
   if (refEl) refEl.textContent = 'GSTW'
+  var catPillsEl = document.getElementById('quoteCatPills')
+  var hashtagsEl = document.getElementById('quoteHashtags')
+  if (catPillsEl) catPillsEl.innerHTML = ''
+  if (hashtagsEl) hashtagsEl.innerHTML = ''
   setHeroBackground(DEFAULT_HERO)
   startEntranceAnimation()
 }
