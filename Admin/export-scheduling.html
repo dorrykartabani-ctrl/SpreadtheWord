@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Export for Scheduling — GSTW Admin</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Caveat:wght@600;700&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'surface':'#fbf9f4','surface-cl':'#ffffff','surface-clow':'#f5f4ed',
+            'surface-c':'#efeee7',
+            'on-surface':'#31332e','on-surface-variant':'#5e6059',
+            'primary':'#3d6285','on-primary':'#f7f9ff',
+            'primary-container':'#b0d5fe',
+            'tertiary':'#ad332b',
+            'outline':'#7a7b75',
+          },
+          fontFamily:{
+            'headline':['Plus Jakarta Sans','sans-serif'],
+            'body':['Manrope','sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { font-family: 'Manrope', sans-serif; background: #fbf9f4; color: #31332e; }
+    .font-headline { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .filled { font-variation-settings: 'FILL' 1; }
+    .signature-gradient { background: linear-gradient(135deg, #3d6285, #6b9bc3); }
+
+    .sidebar{background:#0e0e0c;color:#f7f9ff}
+    .sidebar-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;color:rgba(247,249,255,0.6);font-size:13px;font-weight:600;transition:all 0.15s ease;text-decoration:none;}
+    .sidebar-item:hover{background:#1a1a18;color:#f7f9ff}
+    .sidebar-item.active{background:#3d6285;color:#f7f9ff}
+    .sidebar-item .material-symbols-outlined{font-size:20px}
+
+    .quote-row { background: #ffffff; border-radius: 16px; padding: 16px; display: flex; gap: 14px; align-items: center; border: 1px solid #efeee7; }
+    .quote-thumb { width: 72px; height: 72px; border-radius: 12px; background: #efeee7; flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .quote-thumb img, .quote-thumb video { width: 100%; height: 100%; object-fit: cover; }
+    .quote-text-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .badge-live { background: rgba(61,98,133,0.15); color: #3d6285; }
+    .badge-scheduled { background: rgba(65,99,124,0.12); color: #41637c; }
+    .badge-library { background: #dcecff; color: #305678; }
+    .badge-draft { background: #fff2cc; color: #8a6500; }
+    .badge-archived { background: #e9e8e1; color: #7a7b75; }
+
+    .action-btn { display: flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; transition: all 0.15s ease; white-space: nowrap; }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn-primary { background: #3d6285; color: #fff; }
+    .action-btn-primary:hover { opacity: 0.9; }
+    .action-btn-secondary { background: #f5f4ed; color: #31332e; }
+    .action-btn-secondary:hover { background: #e9e8e1; }
+    .action-btn:disabled { opacity: 0.5; pointer-events: none; }
+
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .spin{animation:spin 1s linear infinite;display:inline-block}
+  </style>
+</head>
+
+<body class="min-h-screen flex">
+
+<!-- SIDEBAR -->
+<aside id="sidebar" class="sidebar fixed left-0 top-0 h-screen w-64 flex flex-col p-4 z-40 hidden md:flex">
+  <div class="mb-6 px-2 pt-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl overflow-hidden flex-shrink-0">
+        <img src="/images/icon/icon-light-512.png" alt="GSTW" class="w-full h-full object-contain">
+      </div>
+      <div>
+        <h1 class="font-headline font-bold text-white" style="font-size:15px;letter-spacing:-0.02em;">Command</h1>
+        <p class="text-white/40 font-body" style="font-size:9px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;">Admin Panel</p>
+      </div>
+    </div>
+  </div>
+  <nav class="flex flex-col gap-1 flex-1 overflow-y-auto">
+    <a href="index.html" class="sidebar-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+    <a href="quotes.html" class="sidebar-item"><span class="material-symbols-outlined">add_circle</span>Create Quote</a>
+    <a href="manage-quotes.html" class="sidebar-item"><span class="material-symbols-outlined">format_quote</span>Manage Quotes</a>
+    <a href="export-scheduling.html" class="sidebar-item active"><span class="material-symbols-outlined">ios_share</span>Export for Scheduling</a>
+    <a href="schedule.html" class="sidebar-item"><span class="material-symbols-outlined">calendar_today</span>Schedule</a>
+    <a href="campaigns.html" class="sidebar-item"><span class="material-symbols-outlined">campaign</span>Campaigns</a>
+    <a href="projects.html" class="sidebar-item"><span class="material-symbols-outlined">volunteer_activism</span>Missions</a>
+    <a href="manage-media.html" class="sidebar-item"><span class="material-symbols-outlined">perm_media</span>Media Library</a>
+    <a href="manage-platforms.html" class="sidebar-item"><span class="material-symbols-outlined">share</span>Social Platforms</a>
+    <a href="warriors.html" class="sidebar-item"><span class="material-symbols-outlined">group</span>Users</a>
+    <a href="manage-tiers.html" class="sidebar-item"><span class="material-symbols-outlined">workspace_premium</span>Tiers</a>
+    <a href="manage-rewards.html" class="sidebar-item"><span class="material-symbols-outlined">emoji_events</span>Rewards</a>
+    <a href="manage-progression.html" class="sidebar-item"><span class="material-symbols-outlined">emoji_events</span>Progression</a>
+    <a href="notifications.html" class="sidebar-item"><span class="material-symbols-outlined">notifications</span>Broadcasts</a>
+    <a href="manage-content.html" class="sidebar-item"><span class="material-symbols-outlined">web</span>Page Builder</a>
+    <a href="analytics.html" class="sidebar-item"><span class="material-symbols-outlined">analytics</span>Analytics</a>
+  </nav>
+  <div class="mt-4 pt-4 border-t border-white/10 space-y-2">
+    <a href="settings.html" class="sidebar-item"><span class="material-symbols-outlined">settings</span>Settings</a>
+    <div class="flex items-center gap-3 px-2 py-2">
+      <div class="w-9 h-9 rounded-lg signature-gradient flex items-center justify-center text-on-primary font-headline font-bold flex-shrink-0 admin-initials" style="font-size:13px;">AD</div>
+      <div class="flex-1 min-w-0">
+        <p class="font-body font-semibold text-white truncate admin-name" style="font-size:12px;">Admin</p>
+        <p class="text-white/40 font-body" style="font-size:10px;">Super Admin</p>
+      </div>
+      <button onclick="handleLogout()" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/50 hover:text-white transition-all flex-shrink-0" title="Log out">
+        <span class="material-symbols-outlined" style="font-size:16px;">logout</span>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+<!-- MAIN CONTENT -->
+<div class="flex-1 lg:ml-64 flex flex-col min-h-screen">
+  <header class="sticky top-0 z-20 bg-surface/90 backdrop-blur-md border-b border-surface-c px-6 lg:px-8 py-4">
+    <div class="flex items-center gap-3 mb-1">
+      <button onclick="toggleSidebar()" class="md:hidden text-on-surface"><span class="material-symbols-outlined">menu</span></button>
+      <h2 class="font-headline font-bold text-on-surface text-2xl">Export for Scheduling</h2>
+    </div>
+    <p class="text-xs font-semibold text-outline mt-1">Download a quote's image or copy its caption to pre-populate tools like Planable — an image and a caption are separate uploads there, so they're separate actions here too.</p>
+  </header>
+
+  <main class="p-6 lg:p-8 flex-1">
+    <div class="max-w-4xl mx-auto space-y-6">
+
+      <!-- FILTER BAR -->
+      <section>
+        <div class="bg-white rounded-xl p-4 flex flex-wrap items-center gap-3 border border-surface-c shadow-sm">
+          <span class="font-bold text-[11px] text-outline uppercase tracking-widest">Filter:</span>
+
+          <select id="filterStatus" class="form-input border border-surface-c rounded-lg px-3 py-2 text-sm w-36 bg-surface-clow" onchange="applyFilters()">
+            <option value="">All Statuses</option>
+            <option value="live">🚀 Current</option>
+            <option value="scheduled">📅 Scheduled</option>
+            <option value="library">📚 Library</option>
+            <option value="draft">📝 Drafts</option>
+            <option value="archived">📦 Archived</option>
+          </select>
+
+          <select id="filterCampaign" class="form-input border border-surface-c rounded-lg px-3 py-2 text-sm w-36 bg-surface-clow" onchange="applyFilters()">
+            <option value="">All Campaigns</option>
+          </select>
+
+          <select id="filterCategory" class="form-input border border-surface-c rounded-lg px-3 py-2 text-sm w-36 bg-surface-clow" onchange="applyFilters()">
+            <option value="">All Categories</option>
+          </select>
+
+          <input type="text" id="searchInput" placeholder="Search quote text or source…" class="form-input border border-surface-c rounded-lg px-3 py-2 text-sm flex-1 min-w-[160px] bg-surface-clow" oninput="applyFilters()">
+
+          <button onclick="clearFilters()" class="px-3 py-2 text-xs font-bold text-tertiary hover:bg-tertiary/10 rounded-lg">Clear</button>
+        </div>
+      </section>
+
+      <!-- EXPORT SETTINGS -->
+      <section>
+        <div class="bg-white rounded-xl p-4 flex flex-wrap items-center gap-3 border border-surface-c shadow-sm">
+          <span class="font-bold text-[11px] text-outline uppercase tracking-widest">Image Format:</span>
+          <select id="exportAspect" class="form-input border border-surface-c rounded-lg px-3 py-2 text-sm w-44 bg-surface-clow">
+            <option value="1:1">Square (1:1)</option>
+            <option value="4:5">Portrait (4:5)</option>
+            <option value="9:16">Story / Reel (9:16)</option>
+            <option value="16:9">Landscape (16:9)</option>
+          </select>
+          <p class="text-[11px] text-outline font-medium">Applies to every "Download Image" below. Each quote still uses its own Advanced Home Display styling (font, color, position).</p>
+        </div>
+      </section>
+
+      <!-- QUOTE LIST -->
+      <section id="quoteListSection" class="space-y-3"></section>
+
+      <div id="emptyState" class="hidden bg-white rounded-xl p-8 text-center border border-dashed border-surface-c text-xs text-outline">
+        No quotes match these filters.
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Hidden canvas used for image generation -->
+<canvas id="exportCanvas" class="hidden"></canvas>
+
+<!-- TOAST -->
+<div id="toast" class="hidden fixed top-6 right-6 z-[200] bg-zinc-900 text-white font-body font-semibold px-5 py-3 rounded-full shadow-lg flex items-center gap-2 text-sm transition-opacity">
+  <span id="toastIcon" class="material-symbols-outlined text-emerald-400 text-lg filled">check_circle</span>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+var supabaseClient = supabase.createClient(
+  'https://nhymadutuhpjgkiurify.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5oeW1hZHV0dWhwamdraXVyaWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5OTI5NzgsImV4cCI6MjA5NTU2ODk3OH0.kC5Ytuoi8Sy97ZTSZ8lEWeH1rngcbeHSxobOMIQahkM'
+);
+
+var allQuotes = [];
+var campaignsMap = {};
+var toastTimer;
+
+var RATIO_DIMS = {
+  '1:1':  { w: 1080, h: 1080 },
+  '4:5':  { w: 1080, h: 1350 },
+  '9:16': { w: 1080, h: 1920 },
+  '16:9': { w: 1920, h: 1080 }
+};
+var DEFAULT_HASHTAGS = ['#SpreadTheWord', '#GreatCommission'];
+
+async function init() {
+  var session = await supabaseClient.auth.getSession();
+  if (!session.data.session) { window.location.href = 'login.html'; return; }
+  var p = await supabaseClient.from('profiles').select('role, full_name').eq('id', session.data.session.user.id).single();
+  if (!p.data || p.data.role !== 'admin') { window.location.href = '../app/index.html'; return; }
+  document.querySelectorAll('.admin-name').forEach(function(el) { el.textContent = p.data.full_name || 'Admin'; });
+  document.querySelectorAll('.admin-initials').forEach(function(el) { el.textContent = (p.data.full_name || 'AD').substring(0, 2).toUpperCase(); });
+
+  await loadCampaigns();
+  await loadQuotes();
+}
+
+async function loadCampaigns() {
+  var r = await supabaseClient.from('campaigns').select('*');
+  var sel = document.getElementById('filterCampaign');
+  (r.data || []).forEach(function(c) {
+    campaignsMap[c.id] = c;
+    sel.innerHTML += '<option value="' + c.id + '">' + escapeHtml(c.name) + '</option>';
+  });
+}
+
+function getQuoteCategories(q) {
+  if (Array.isArray(q.categories) && q.categories.length > 0) {
+    return q.categories.filter(function(c) { return c && c.toLowerCase() !== 'none'; });
+  }
+  if (q.category && q.category.toLowerCase() !== 'none') return [q.category];
+  return [];
+}
+
+async function loadQuotes() {
+  var r = await supabaseClient.from('quotes').select('*').order('updated_at', { ascending: false });
+  if (r.error) return showToast('Failed to load quotes', true);
+  allQuotes = r.data || [];
+  populateCategories();
+  applyFilters();
+}
+
+function populateCategories() {
+  var sel = document.getElementById('filterCategory');
+  var current = sel.value;
+  var cats = [].concat.apply([], allQuotes.map(getQuoteCategories));
+  cats = Array.from(new Set(cats)).sort();
+  sel.innerHTML = '<option value="">All Categories</option>' + cats.map(function(c) {
+    return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+  }).join('');
+  sel.value = current;
+}
+
+function isVideoUrl(url) {
+  if (!url) return false;
+  var clean = url.split('?')[0].split('#')[0].toLowerCase().trim();
+  return clean.endsWith('.mp4') || clean.endsWith('.webm') || clean.endsWith('.mov') || clean.endsWith('.m4v');
+}
+
+function applyFilters() {
+  var status = document.getElementById('filterStatus').value;
+  var campaign = document.getElementById('filterCampaign').value;
+  var category = document.getElementById('filterCategory').value;
+  var search = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+
+  var filtered = allQuotes.filter(function(q) {
+    if (status && q.status !== status) return false;
+    if (campaign && q.campaign_id !== campaign) return false;
+    if (category && getQuoteCategories(q).indexOf(category) === -1) return false;
+    if (search) {
+      var hay = ((q.text || '') + ' ' + (q.source || '')).toLowerCase();
+      if (hay.indexOf(search) === -1) return false;
+    }
+    return true;
+  });
+
+  render(filtered);
+}
+
+function clearFilters() {
+  document.getElementById('filterStatus').value = '';
+  document.getElementById('filterCampaign').value = '';
+  document.getElementById('filterCategory').value = '';
+  document.getElementById('searchInput').value = '';
+  applyFilters();
+}
+
+var STATUS_BADGES = {
+  live: '<span class="badge badge-live"><span class="material-symbols-outlined filled text-[10px]">radio_button_checked</span> Current</span>',
+  scheduled: '<span class="badge badge-scheduled"><span class="material-symbols-outlined text-[10px]">schedule</span> Scheduled</span>',
+  draft: '<span class="badge badge-draft"><span class="material-symbols-outlined text-[10px]">draft</span> Draft</span>',
+  library: '<span class="badge badge-library"><span class="material-symbols-outlined text-[10px]">library_books</span> Library</span>',
+  archived: '<span class="badge badge-archived"><span class="material-symbols-outlined text-[10px]">archive</span> Archived</span>'
+};
+
+function render(quotes) {
+  var section = document.getElementById('quoteListSection');
+  var empty = document.getElementById('emptyState');
+
+  if (quotes.length === 0) {
+    section.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+
+  section.innerHTML = quotes.map(function(q) {
+    var bg = '<span class="material-symbols-outlined text-outline text-[22px]">image</span>';
+    if (q.background_url) {
+      bg = isVideoUrl(q.background_url)
+        ? '<video src="' + escapeAttr(q.background_url) + '#t=0.1" muted preload="metadata" playsinline></video>'
+        : '<img src="' + escapeAttr(q.background_url) + '">';
+    }
+    var campChip = '';
+    if (q.campaign_id && campaignsMap[q.campaign_id]) {
+      var c = campaignsMap[q.campaign_id];
+      campChip = '<span class="badge" style="background:' + (c.color || '#3d6285') + '1a;color:' + (c.color || '#3d6285') + ';">' + escapeHtml(c.name) + '</span>';
+    }
+    return (
+      '<div class="quote-row" id="row-' + q.id + '">' +
+        '<div class="quote-thumb">' + bg + '</div>' +
+        '<div class="flex-1 min-w-0">' +
+          '<div class="flex items-center gap-2 mb-1.5 flex-wrap">' + (STATUS_BADGES[q.status] || '') + campChip + '</div>' +
+          '<p class="font-headline font-bold text-[13px] quote-text-clamp mb-1">"' + escapeHtml(q.text) + '"</p>' +
+          '<p class="font-body font-bold text-[11px] text-primary">— ' + escapeHtml(q.source || 'GSTW') + '</p>' +
+        '</div>' +
+        '<div class="flex flex-col gap-2 flex-shrink-0">' +
+          '<button id="imgBtn-' + q.id + '" onclick="downloadImage(\'' + q.id + '\')" class="action-btn action-btn-primary"><span class="material-symbols-outlined text-[16px]">download</span> Download Image</button>' +
+          '<button onclick="copyCaption(\'' + q.id + '\')" class="action-btn action-btn-secondary"><span class="material-symbols-outlined text-[16px]">content_copy</span> Copy Caption</button>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+// CAPTION — mirrors the app's own share-caption format
+// ════════════════════════════════════════════
+function buildCaption(q) {
+  var parts = [];
+  parts.push('"' + (q.text || '') + '" — ' + (q.source || 'GSTW'));
+  if (q.context && q.context.trim()) parts.push(q.context.trim());
+  var tags = Array.from(new Set(DEFAULT_HASHTAGS.concat(Array.isArray(q.hashtags) ? q.hashtags : [])));
+  if (tags.length) parts.push(tags.join(' '));
+  parts.push('gospreadtheword.app');
+  return parts.join('\n\n');
+}
+
+async function copyCaption(id) {
+  var q = allQuotes.find(function(x) { return x.id === id; });
+  if (!q) return;
+  var caption = buildCaption(q);
+  try {
+    await navigator.clipboard.writeText(caption);
+    showToast('Caption copied to clipboard');
+  } catch (e) {
+    showToast('Could not copy — try manually selecting the text', true);
+  }
+}
+
+// ════════════════════════════════════════════
+// IMAGE — renders the quote on its background using ITS OWN
+// Advanced Home Display settings (font, color, weight, align, position, shadow)
+// ════════════════════════════════════════════
+function wrapCanvasText(ctx, text, maxW) {
+  var words = (text || '').split(' '), line = '', lines = [];
+  for (var i = 0; i < words.length; i++) {
+    var test = line + words[i] + ' ';
+    if (ctx.measureText(test).width > maxW && i > 0) {
+      lines.push(line.trim());
+      line = words[i] + ' ';
+    } else { line = test; }
+  }
+  lines.push(line.trim());
+  return lines;
+}
+
+function drawQuoteOnCanvas(ctx, q, w, h) {
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(0, 0, w, h);
+
+  var scale = w / 1080;
+  var align = q.home_text_align || 'center';
+  var fontSize = parseInt(q.home_font_size) || 54;
+  fontSize = fontSize * scale;
+  if ((q.text || '').length > 200) fontSize *= 0.75;
+  else if ((q.text || '').length > 120) fontSize *= 0.88;
+
+  var fontFamily = q.home_font_family || "'Lora', serif";
+  var fontWeight = q.home_font_weight || '500';
+  var color = q.home_text_color || '#ffffff';
+  var useShadow = q.home_text_shadow !== false;
+
+  ctx.font = fontWeight + ' ' + fontSize + 'px ' + fontFamily;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+
+  var pad = 100 * scale;
+  var maxW = w - (pad * 2);
+  var lines = wrapCanvasText(ctx, q.text || '', maxW);
+  var lineHeight = fontSize * 1.4;
+  var totalHeight = lines.length * lineHeight;
+
+  var position = q.home_text_position || 'center';
+  var centerY = position === 'top' ? h * 0.3 : position === 'bottom' ? h * 0.72 : h / 2;
+  var startY = centerY - (totalHeight / 2) + (lineHeight / 2);
+
+  var tx = align === 'left' ? pad : align === 'right' ? w - pad : w / 2;
+
+  if (useShadow) {
+    ctx.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx.shadowBlur = 14 * scale;
+    ctx.shadowOffsetY = 3 * scale;
+  }
+  ctx.fillStyle = color;
+  lines.forEach(function(line, i) {
+    ctx.fillText(line, tx, startY + (i * lineHeight));
+  });
+
+  ctx.shadowBlur = useShadow ? 8 * scale : 0;
+  ctx.font = 'bold ' + Math.max(24 * scale, 18) + 'px "Plus Jakarta Sans", sans-serif';
+  ctx.fillStyle = '#b0d5fe';
+  ctx.textAlign = align;
+  ctx.fillText('— ' + (q.source || 'GSTW').toUpperCase(), tx, startY + (lines.length * lineHeight) + (40 * scale));
+
+  ctx.shadowBlur = 0;
+  ctx.font = '600 ' + Math.max(22 * scale, 16) + 'px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fillText('gospreadtheword.app', w - (40 * scale), h - (40 * scale));
+
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+}
+
+function downloadImage(id) {
+  var q = allQuotes.find(function(x) { return x.id === id; });
+  if (!q) return;
+  var btn = document.getElementById('imgBtn-' + id);
+  var ratio = document.getElementById('exportAspect').value || '1:1';
+  var dims = RATIO_DIMS[ratio] || RATIO_DIMS['1:1'];
+
+  btn.disabled = true;
+  var origHtml = btn.innerHTML;
+  btn.innerHTML = '<span class="material-symbols-outlined text-[16px] spin">progress_activity</span> Rendering…';
+
+  var canvas = document.getElementById('exportCanvas');
+  canvas.width = dims.w; canvas.height = dims.h;
+  var ctx = canvas.getContext('2d');
+
+  function finish() {
+    try {
+      var dataUrl = canvas.toDataURL('image/png');
+      var a = document.createElement('a');
+      var safeSlug = (q.source || q.text || 'quote').toString().substring(0, 30).replace(/[^a-zA-Z0-9]+/g, '_');
+      a.download = 'GSTW-' + safeSlug + '-' + q.id.substring(0, 8) + '.png';
+      a.href = dataUrl;
+      a.click();
+      showToast('Image downloaded');
+    } catch (e) {
+      showToast('Could not render image (background may be blocked by CORS)', true);
+    }
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+
+  function drawBgAndFinish(source, sw, sh) {
+    var scale = Math.max(dims.w / sw, dims.h / sh);
+    var dw = sw * scale, dh = sh * scale;
+    ctx.drawImage(source, (dims.w - dw) / 2, (dims.h - dh) / 2, dw, dh);
+    drawQuoteOnCanvas(ctx, q, dims.w, dims.h);
+    finish();
+  }
+
+  var bgUrl = q.background_url;
+  if (!bgUrl) {
+    ctx.fillStyle = '#3d6285';
+    ctx.fillRect(0, 0, dims.w, dims.h);
+    drawQuoteOnCanvas(ctx, q, dims.w, dims.h);
+    finish();
+    return;
+  }
+
+  if (isVideoUrl(bgUrl)) {
+    var v = document.createElement('video');
+    v.crossOrigin = 'anonymous';
+    v.muted = true;
+    v.playsInline = true;
+    v.src = bgUrl;
+    v.onloadeddata = function() { v.currentTime = 0.5; };
+    v.onseeked = function() { drawBgAndFinish(v, v.videoWidth, v.videoHeight); };
+    v.onerror = function() {
+      ctx.fillStyle = '#305678';
+      ctx.fillRect(0, 0, dims.w, dims.h);
+      drawQuoteOnCanvas(ctx, q, dims.w, dims.h);
+      finish();
+    };
+  } else {
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function() { drawBgAndFinish(img, img.width, img.height); };
+    img.onerror = function() {
+      ctx.fillStyle = '#305678';
+      ctx.fillRect(0, 0, dims.w, dims.h);
+      drawQuoteOnCanvas(ctx, q, dims.w, dims.h);
+      finish();
+    };
+    img.src = bgUrl;
+  }
+}
+
+function toggleSidebar() {
+  var sb = document.getElementById('sidebar');
+  var ov = document.getElementById('sidebarOverlay');
+  var isHidden = sb.classList.contains('hidden');
+  if (isHidden) { sb.classList.remove('hidden'); sb.classList.add('flex'); ov.classList.remove('hidden'); }
+  else { sb.classList.add('hidden'); sb.classList.remove('flex'); ov.classList.add('hidden'); }
+}
+
+async function handleLogout() {
+  await supabaseClient.auth.signOut();
+  window.location.href = 'login.html';
+}
+
+function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, function(m) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#039;'})[m]; }); }
+function escapeAttr(str) { return escapeHtml(str); }
+
+function showToast(msg, isErr) {
+  var t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  document.getElementById('toastIcon').textContent = isErr ? 'error' : 'check_circle';
+  document.getElementById('toastIcon').className = 'material-symbols-outlined text-lg filled ' + (isErr ? 'text-red-400' : 'text-emerald-400');
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.add('hidden'); }, 3000);
+}
+
+init();
+</script>
+</body>
+</html>

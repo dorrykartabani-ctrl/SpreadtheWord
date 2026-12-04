@@ -8,7 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Caveat:wght@600;700&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
@@ -79,6 +79,7 @@
     <a href="index.html" class="sidebar-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
     <a href="quotes.html" class="sidebar-item active"><span class="material-symbols-outlined">add_circle</span>Create Quote</a>
     <a href="manage-quotes.html" class="sidebar-item"><span class="material-symbols-outlined">format_quote</span>Manage Quotes</a>
+    <a href="export-scheduling.html" class="sidebar-item"><span class="material-symbols-outlined">ios_share</span>Export for Scheduling</a>
     <a href="schedule.html" class="sidebar-item"><span class="material-symbols-outlined">calendar_today</span>Schedule</a>
     <a href="campaigns.html" class="sidebar-item"><span class="material-symbols-outlined">campaign</span>Campaigns</a>
     <a href="projects.html" class="sidebar-item"><span class="material-symbols-outlined">volunteer_activism</span>Missions</a>
@@ -128,11 +129,15 @@
           <h3 class="font-bold text-sm flex items-center gap-2 text-on-surface">
             <span class="material-symbols-outlined text-[18px]">menu_book</span> Bible Reference Lookup
           </h3>
-          <div class="flex gap-2" id="bibleVersions">
+          <div class="flex gap-2 flex-wrap" id="bibleVersions">
             <button type="button" class="cat-chip active" onclick="setBibleVersion(event, 'web')">WEB</button>
+            <button type="button" class="cat-chip" onclick="setBibleVersion(event, 'bsb')" title="Berean Standard Bible — a free, modern-English translation, the closest free equivalent to NIV">BSB</button>
             <button type="button" class="cat-chip" onclick="setBibleVersion(event, 'kjv')">KJV</button>
+            <button type="button" class="cat-chip" onclick="setBibleVersion(event, 'asv')">ASV</button>
+            <button type="button" class="cat-chip" onclick="setBibleVersion(event, 'darby')">Darby</button>
             <button type="button" class="cat-chip" onclick="setBibleVersion(event, 'bbe')">BBE</button>
           </div>
+          <p class="text-[10px] text-outline font-medium -mt-2">NIV isn't available — it's commercially copyrighted and not offered by any free Bible API. BSB is the closest free, modern-reading alternative.</p>
           <div class="flex gap-2">
             <input type="text" id="bibleRefInput" class="form-input flex-1" placeholder="e.g. John 3:16" onkeydown="if(event.key==='Enter'){event.preventDefault();lookupBible();}">
             <button type="button" onclick="lookupBible()" id="lookupBtn" class="bg-primary text-white px-5 rounded-xl font-bold flex items-center gap-1 hover:opacity-90">
@@ -152,7 +157,7 @@
             <textarea id="quoteText" rows="4" class="form-input resize-none" placeholder="Enter scripture..." oninput="updatePreview()"></textarea>
           </div>
           <div>
-            <label class="form-label">Source / Reference *</label>
+            <label class="form-label">Source / Reference (Optional)</label>
             <input type="text" id="quoteSource" class="form-input" placeholder="e.g. John 3:16" oninput="updatePreview()">
           </div>
           <div>
@@ -241,6 +246,47 @@
                 <option value="right">Right</option>
               </select>
             </div>
+            <div>
+              <label class="form-label">Font Family</label>
+              <select id="quoteFontFamily" class="form-input" onchange="updatePreview()">
+                <option value="'Lora', serif">Serif (Lora) — Default</option>
+                <option value="'Plus Jakarta Sans', sans-serif">Modern Sans (Plus Jakarta Sans)</option>
+                <option value="'Caveat', cursive">Handwritten (Caveat)</option>
+                <option value="'Cinzel', serif">Classic (Cinzel)</option>
+                <option value="Georgia, serif">Georgia</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Font Weight</label>
+              <select id="quoteFontWeight" class="form-input" onchange="updatePreview()">
+                <option value="400">Normal</option>
+                <option value="500">Medium</option>
+                <option value="600">Semibold</option>
+                <option value="700">Bold</option>
+                <option value="800">Extra Bold</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Text Color</label>
+              <div class="flex items-center gap-2">
+                <input type="color" id="quoteTextColor" value="#ffffff" class="h-11 w-14 rounded-lg border border-surface-c cursor-pointer" onchange="updatePreview()">
+                <input type="text" id="quoteTextColorHex" class="form-input" value="#ffffff" placeholder="#ffffff" oninput="syncTextColorHex()">
+              </div>
+            </div>
+            <div>
+              <label class="form-label">Vertical Position</label>
+              <select id="quoteTextPosition" class="form-input" onchange="updatePreview()">
+                <option value="center">Center</option>
+                <option value="top">Top</option>
+                <option value="bottom">Bottom</option>
+              </select>
+            </div>
+            <div class="flex items-end pb-1">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="quoteTextShadow" checked onchange="updatePreview()">
+                <span class="font-body text-sm text-on-surface font-semibold">Text shadow (improves legibility on busy backgrounds)</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -311,7 +357,7 @@
           <video id="previewVideo" class="absolute inset-0 w-full h-full object-cover hidden" autoplay loop muted playsinline webkit-playsinline></video>
           <div class="absolute inset-0" style="background:linear-gradient(180deg, rgba(14,14,12,0.4) 0%, rgba(14,14,12,0.85) 100%);"></div>
           
-          <div class="relative z-10 flex flex-col h-full text-white p-6 justify-center items-center text-center">
+          <div id="previewStage" class="relative z-10 flex flex-col h-full text-white p-6 justify-center items-center text-center">
             <div>
               <p id="previewText" class="font-serif leading-relaxed mb-4" style="font-size:22px;">Your quote will appear here. Start typing to preview...</p>
               <div class="flex items-center justify-center gap-3">
@@ -706,6 +752,12 @@ async function loadEditData(id) {
   
   if (document.getElementById('quoteFontSize')) document.getElementById('quoteFontSize').value = data.home_font_size || '';
   if (document.getElementById('quoteTextAlign')) document.getElementById('quoteTextAlign').value = data.home_text_align || 'center';
+  if (document.getElementById('quoteFontFamily')) document.getElementById('quoteFontFamily').value = data.home_font_family || "'Lora', serif";
+  if (document.getElementById('quoteFontWeight')) document.getElementById('quoteFontWeight').value = data.home_font_weight || '500';
+  if (document.getElementById('quoteTextColor')) document.getElementById('quoteTextColor').value = data.home_text_color || '#ffffff';
+  if (document.getElementById('quoteTextColorHex')) document.getElementById('quoteTextColorHex').value = data.home_text_color || '#ffffff';
+  if (document.getElementById('quoteTextPosition')) document.getElementById('quoteTextPosition').value = data.home_text_position || 'center';
+  if (document.getElementById('quoteTextShadow')) document.getElementById('quoteTextShadow').checked = data.home_text_shadow !== false;
   
   // Populate categories
   if (Array.isArray(data.categories) && data.categories.length > 0) {
@@ -771,6 +823,14 @@ function isVideoUrl(url) {
   return clean.endsWith('.mp4') || clean.endsWith('.webm') || clean.endsWith('.mov') || clean.endsWith('.m4v');
 }
 
+function syncTextColorHex() {
+  const hex = document.getElementById('quoteTextColorHex').value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(hex)) {
+    document.getElementById('quoteTextColor').value = hex;
+    updatePreview();
+  }
+}
+
 function updatePreview() {
   const text = document.getElementById('quoteText').value;
   const source = document.getElementById('quoteSource').value;
@@ -779,8 +839,22 @@ function updatePreview() {
   document.getElementById('charCount').textContent = `${text.length} / 500`;
   document.getElementById('previewText').textContent = text || 'Your quote will appear here...';
   document.getElementById('previewSource').textContent = source || 'SOURCE';
-  document.getElementById('previewText').style.fontSize = document.getElementById('quoteFontSize').value || '22px';
-  document.getElementById('previewText').style.textAlign = document.getElementById('quoteTextAlign').value || 'center';
+
+  const textEl = document.getElementById('previewText');
+  textEl.style.fontSize = document.getElementById('quoteFontSize').value || '22px';
+  textEl.style.textAlign = document.getElementById('quoteTextAlign').value || 'center';
+  textEl.style.fontFamily = document.getElementById('quoteFontFamily').value || "'Lora', serif";
+  textEl.style.fontWeight = document.getElementById('quoteFontWeight').value || '500';
+  const textColor = document.getElementById('quoteTextColor').value || '#ffffff';
+  textEl.style.color = textColor;
+  document.getElementById('quoteTextColorHex').value = textColor;
+  textEl.style.textShadow = document.getElementById('quoteTextShadow').checked
+    ? '0 4px 20px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.4)'
+    : 'none';
+
+  const stage = document.getElementById('previewStage');
+  const position = document.getElementById('quoteTextPosition').value || 'center';
+  stage.style.justifyContent = position === 'top' ? 'flex-start' : position === 'bottom' ? 'flex-end' : 'center';
   
   const bgEl = document.getElementById('previewBg');
   const videoEl = document.getElementById('previewVideo');
@@ -824,7 +898,6 @@ async function handlePublish() {
   const text = (document.getElementById('quoteText')?.value || '').trim();
   const source = (document.getElementById('quoteSource')?.value || '').trim();
   if (!text) return showToast('Quote text is required', true);
-  if (!source) return showToast('Source / Reference is required', true);
 
   if (!selectedCategories || selectedCategories.length === 0) {
     selectedCategories = ['General'];
@@ -839,6 +912,11 @@ async function handlePublish() {
   const bgUrl = (document.getElementById('quoteBgUrl')?.value || '').trim() || null;
   const fontSize = document.getElementById('quoteFontSize')?.value || null;
   const textAlign = document.getElementById('quoteTextAlign')?.value || 'center';
+  const fontFamily = document.getElementById('quoteFontFamily')?.value || null;
+  const fontWeight = document.getElementById('quoteFontWeight')?.value || null;
+  const textColor = document.getElementById('quoteTextColor')?.value || null;
+  const textPosition = document.getElementById('quoteTextPosition')?.value || 'center';
+  const textShadow = document.getElementById('quoteTextShadow')?.checked ?? true;
   
   const scheduleDateVal = document.getElementById('scheduleDate')?.value || '';
   const endDateVal = document.getElementById('endDate')?.value || '';
@@ -849,7 +927,7 @@ async function handlePublish() {
 
   const payload = {
     text: text,
-    source: source,
+    source: source || null,
     category: primaryCategory,
     categories: selectedCategories,
     hashtags: currentHashtags,
@@ -859,6 +937,11 @@ async function handlePublish() {
     status: publishMode,
     home_font_size: fontSize,
     home_text_align: textAlign,
+    home_font_family: fontFamily,
+    home_font_weight: fontWeight,
+    home_text_color: textColor,
+    home_text_position: textPosition,
+    home_text_shadow: textShadow,
     end_date: endDateVal ? new Date(endDateVal).toISOString() : null,
     updated_at: new Date().toISOString()
   };

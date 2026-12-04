@@ -95,6 +95,7 @@
     <a href="index.html" class="sidebar-item"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
     <a href="quotes.html" class="sidebar-item"><span class="material-symbols-outlined">add_circle</span>Create Quote</a>
     <a href="manage-quotes.html" class="sidebar-item active"><span class="material-symbols-outlined">format_quote</span>Manage Quotes</a>
+    <a href="export-scheduling.html" class="sidebar-item"><span class="material-symbols-outlined">ios_share</span>Export for Scheduling</a>
     <a href="schedule.html" class="sidebar-item"><span class="material-symbols-outlined">calendar_today</span>Schedule</a>
     <a href="campaigns.html" class="sidebar-item"><span class="material-symbols-outlined">campaign</span>Campaigns</a>
     <a href="projects.html" class="sidebar-item"><span class="material-symbols-outlined">volunteer_activism</span>Missions</a>
@@ -142,7 +143,7 @@
           
           <select id="filterStatus" class="form-input border border-surface-c rounded-lg px-3 py-2 text-sm w-36 bg-surface-clow" onchange="applyFilters()">
             <option value="">All Statuses</option>
-            <option value="live">🚀 Live Now</option>
+            <option value="live">🚀 Current</option>
             <option value="scheduled">📅 Scheduled</option>
             <option value="library">📚 Library</option>
             <option value="draft">📝 Drafts</option>
@@ -163,7 +164,7 @@
 
       <!-- LIVE SECTION -->
       <section id="liveSection">
-        <h3 class="font-headline font-bold text-sm mb-3">Live Now</h3>
+        <h3 class="font-headline font-bold text-sm mb-3">Current</h3>
         <div id="liveContainer" class="space-y-3"></div>
       </section>
 
@@ -223,10 +224,12 @@ var supabaseClient = supabase.createClient(
 
 let allQuotes = [];
 let campaignsMap = {};
+let badgesMap = {};
 let toastTimer;
 
 async function init() {
   await loadCampaigns();
+  await loadBadges();
   await loadQuotes();
 }
 
@@ -241,7 +244,42 @@ async function loadCampaigns() {
   }
 }
 
+async function loadBadges() {
+  const { data } = await supabaseClient.from('badge_definitions').select('id, name, image_url');
+  if (data) data.forEach(b => { badgesMap[b.id] = b; });
+}
+
+// A quote's "reward" isn't its own field — it's inherited from its parent campaign's badge, if any.
+function getQuoteReward(q) {
+  if (!q.campaign_id) return null;
+  const camp = campaignsMap[q.campaign_id];
+  if (!camp || !camp.reward_badge_id) return null;
+  return badgesMap[camp.reward_badge_id] || null;
+}
+
+// Quotes can carry multiple categories (categories[]) or just the legacy single `category` field.
+function getQuoteCategories(q) {
+  if (Array.isArray(q.categories) && q.categories.length > 0) {
+    return q.categories.filter(c => c && c.toLowerCase() !== 'none');
+  }
+  if (q.category && q.category.toLowerCase() !== 'none') return [q.category];
+  return [];
+}
+
+// Mirrors campaigns' own auto-end logic: a quote with a past End Date is no longer "current".
+async function autoExpireQuotes() {
+  const nowIso = new Date().toISOString();
+  try {
+    await supabaseClient
+      .from('quotes')
+      .update({ status: 'archived', updated_at: nowIso })
+      .in('status', ['live', 'library'])
+      .lt('end_date', nowIso);
+  } catch (e) { console.warn('Auto-expire quotes failed:', e); }
+}
+
 async function loadQuotes() {
+  await autoExpireQuotes();
   const { data, error } = await supabaseClient.from('quotes').select('*').order('updated_at', { ascending: false });
   if (error) return showToast('Failed to load quotes', true);
   allQuotes = data || [];
@@ -252,7 +290,7 @@ async function loadQuotes() {
 function populateCategories() {
   const sel = document.getElementById('filterCategory');
   const current = sel.value;
-  let cats = [...new Set(allQuotes.map(q => q.category).filter(Boolean))].sort();
+  let cats = [...new Set(allQuotes.flatMap(q => getQuoteCategories(q)))].sort();
   sel.innerHTML = '<option value="">All Categories</option>' + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   sel.value = current;
 }
@@ -269,7 +307,7 @@ function applyFilters() {
   let filtered = allQuotes.filter(q => {
     if (status && q.status !== status) return false;
     if (campaign && q.campaign_id !== campaign) return false;
-    if (category && q.category !== category) return false;
+    if (category && !getQuoteCategories(q).includes(category)) return false;
     return true;
   });
 
@@ -338,6 +376,42 @@ if (q.background_url) {
     campHtml = `<span class="campaign-chip" style="background:${c.color||'#3d6285'}"><span class="material-symbols-outlined filled text-[11px]">${c.icon||'campaign'}</span>${escapeHtml(c.name)}</span>`;
   }
 
+  // One chip per category (a quote can carry several)
+  const catHtml = getQuoteCategories(q).map(cat =>
+    `<span class="meta-chip">${escapeHtml(cat)}</span>`
+  ).join('');
+
+  // Reward — inherited from the quote's campaign, if that campaign offers a badge
+  let rewardHtml = '';
+  const reward = getQuoteReward(q);
+  if (reward) {
+    rewardHtml = `<span class="meta-chip" style="background:rgba(250,204,21,0.25);color:#92400e;" title="Earns: ${escapeHtml(reward.name || 'Reward')}"><span class="material-symbols-outlined filled" style="font-size:11px;">emoji_events</span> ${escapeHtml(reward.name || 'Reward')}</span>`;
+  }
+
+  // End Date — the quote's own expiry (auto-archived once passed, see autoExpireQuotes())
+  let endDateHtml = '';
+  if (q.end_date) {
+    const endDateObj = new Date(q.end_date);
+    const isPast = endDateObj < new Date();
+    const endColor = isPast ? 'background:#fee2e2;color:#b91c1c;' : 'background:#fff2cc;color:#8a6500;';
+    endDateHtml = `<span class="meta-chip" style="${endColor}"><span class="material-symbols-outlined" style="font-size:11px;">event_busy</span> ${isPast ? 'Expired' : 'Ends'} ${endDateObj.toLocaleDateString()}</span>`;
+  }
+
+  // Hashtags — shown compactly, capped to avoid flooding the card
+  let hashtagsHtml = '';
+  if (Array.isArray(q.hashtags) && q.hashtags.length > 0) {
+    const shown = q.hashtags.slice(0, 4);
+    const extra = q.hashtags.length - shown.length;
+    hashtagsHtml = shown.map(h => `<span class="meta-chip" style="color:#3d6285;">${escapeHtml(h)}</span>`).join('')
+      + (extra > 0 ? `<span class="meta-chip">+${extra} more</span>` : '');
+  }
+
+  // Context (scripture meaning) — shown as a short truncated note, not the full text
+  let contextHtml = '';
+  if (q.context && q.context.trim()) {
+    contextHtml = `<p class="font-body text-[11px] text-on-surface-variant italic mt-1 mb-2" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;"><span class="material-symbols-outlined" style="font-size:12px;vertical-align:-2px;">menu_book</span> ${escapeHtml(q.context)}</p>`;
+  }
+
   // Z-Index fix applied to inline styles here to guarantee it doesn't get overwritten
   return `
     <div class="quote-card border border-surface-c ${type==='live'?'is-live':''}">
@@ -358,9 +432,13 @@ if (q.background_url) {
         </div>
         <p class="font-headline font-bold text-[14px] quote-text-clamp mb-1">"${escapeHtml(q.text)}"</p>
         <p class="font-body font-bold text-[12px] text-primary mb-2">— ${escapeHtml(q.source)}</p>
-        <div class="flex gap-2 items-center">
-          ${q.category ? `<span class="meta-chip">${escapeHtml(q.category)}</span>` : ''}
+        ${contextHtml}
+        <div class="flex gap-2 items-center flex-wrap">
+          ${catHtml}
           ${campHtml}
+          ${rewardHtml}
+          ${endDateHtml}
+          ${hashtagsHtml}
         </div>
       </div>
     </div>`;
