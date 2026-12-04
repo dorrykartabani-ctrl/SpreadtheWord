@@ -394,7 +394,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     const { data: profile } = await supabaseClient
       .from('profiles')
-      .select('full_name, is_admin')
+      .select('full_name, role')
       .eq('id', session.data.session.user.id)
       .single();
     if (profile) {
@@ -403,7 +403,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const initials = profile.full_name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
         document.querySelectorAll('.admin-initials').forEach(el => el.textContent = initials);
       }
-      if (profile.is_admin === false) {
+      if (profile.role !== 'admin') {
         showToast('Admin access required', true);
       }
     }
@@ -499,13 +499,18 @@ function renderPlatforms() {
 // TOGGLE / CRUD
 // ═══════════════════════════════════════════════════════════
 async function togglePlatform(id, currentStatus) {
-  const { error } = await supabaseClient
+  const { error, data } = await supabaseClient
     .from('platforms')
     .update({ is_active: !currentStatus })
-    .eq('id', id);
+    .eq('id', id)
+    .select();
 
   if (error) {
     showToast(error.message || 'Could not update status', true);
+    return;
+  }
+  if (!data || data.length === 0) {
+    showToast('Update blocked — your account may not have write permission for Social Platforms', true);
     return;
   }
   showToast(!currentStatus ? 'Platform enabled' : 'Platform disabled');
@@ -678,11 +683,11 @@ async function savePlatform() {
   btn.textContent = 'Saving…';
   btn.style.pointerEvents = 'none';
 
-  let error;
+  let error, data;
   if (editingId) {
-    ({ error } = await supabaseClient.from('platforms').update(payload).eq('id', editingId));
+    ({ error, data } = await supabaseClient.from('platforms').update(payload).eq('id', editingId).select());
   } else {
-    ({ error } = await supabaseClient.from('platforms').insert(payload));
+    ({ error, data } = await supabaseClient.from('platforms').insert(payload).select());
   }
 
   btn.textContent = 'Save Platform';
@@ -690,6 +695,13 @@ async function savePlatform() {
 
   if (error) {
     showToast(error.message || 'Save failed', true);
+    return;
+  }
+
+  // Supabase/Postgres RLS can silently block a write: it reports no error but
+  // also returns no row, which would otherwise look like a false "success".
+  if (!data || data.length === 0) {
+    showToast('Save blocked — your account may not have write permission for Social Platforms (check RLS policy / admin role)', true);
     return;
   }
 
@@ -702,9 +714,13 @@ async function deletePlatform() {
   if (!editingId) return;
   if (!confirm('Delete this platform permanently? Users will no longer see it in the share sheet.')) return;
 
-  const { error } = await supabaseClient.from('platforms').delete().eq('id', editingId);
+  const { error, data } = await supabaseClient.from('platforms').delete().eq('id', editingId).select();
   if (error) {
     showToast(error.message || 'Delete failed', true);
+    return;
+  }
+  if (!data || data.length === 0) {
+    showToast('Delete blocked — your account may not have write permission for Social Platforms', true);
     return;
   }
   showToast('Platform deleted');
