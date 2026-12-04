@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Word Shared! — Go Spread The Word</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/x-icon" href="/images/favicon/favicon.ico">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'surface':'#fbf9f4','surface-cl':'#ffffff','surface-clow':'#f5f4ed',
+            'surface-c':'#efeee7','surface-chigh':'#e9e8e1',
+            'on-surface':'#31332e','on-surface-variant':'#5e6059',
+            'primary':'#3d6285','on-primary':'#f7f9ff',
+            'outline':'#7a7b75',
+          },
+          fontFamily: {
+            'headline': ['Plus Jakarta Sans','sans-serif'],
+            'body': ['Manrope','sans-serif'],
+          },
+          boxShadow: { 'float':'0 20px 40px rgba(49,51,46,0.08)' },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body{ font-family:'Manrope',sans-serif; background:#fbf9f4; color:#31332e; -webkit-tap-highlight-color:transparent; min-height:100dvh; }
+    .font-headline{font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-0.02em}
+    .signature-gradient{background:linear-gradient(135deg,#3d6285,#6b9bc3)}
+    @keyframes confettiBurst{0%{transform:scale(0.8);opacity:0}50%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+    .success-logo-animate{animation:confettiBurst 0.5s cubic-bezier(0.34,1.56,0.64,1) both}
+    .quick-action{ display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px; border-radius:14px;transition:all 0.18s ease;font-weight:700;font-size:14px; }
+    .quick-action:active{transform:scale(0.97)}
+  </style>
+</head>
+<body class="flex items-center justify-center p-5">
+
+  <div class="w-full max-w-[430px] bg-surface-cl rounded-3xl shadow-float p-6 pb-8" style="padding-bottom:max(32px,env(safe-area-inset-bottom))">
+
+    <div class="flex justify-center mb-5 mt-2">
+      <div class="success-logo-animate w-20 h-20 rounded-2xl signature-gradient shadow-float flex items-center justify-center">
+        <span class="font-headline font-black text-on-primary tracking-tight" style="font-size:22px;letter-spacing:-0.03em;">GSTW</span>
+      </div>
+    </div>
+
+    <h2 class="text-center font-headline font-extrabold text-on-surface mb-1" style="font-size:24px;">Word Shared! 🎉</h2>
+    <p id="successSub" class="text-center font-body text-on-surface-variant mb-6" style="font-size:15px;">You planted another seed 🌱</p>
+
+    <div id="thumbWrap" class="hidden w-28 mx-auto aspect-[4/5] rounded-xl overflow-hidden border-2 border-surface-c shadow-sm bg-black mb-5">
+      <img id="successImgThumb" src="" class="w-full h-full object-cover">
+    </div>
+
+    <div id="captionNotice" class="hidden bg-surface-chigh rounded-xl p-3 items-center gap-3 mb-5">
+      <span class="material-symbols-outlined text-primary text-[18px] flex-shrink-0" style="font-variation-settings:'FILL' 1;">check_circle</span>
+      <div>
+        <p class="font-body font-semibold text-primary" style="font-size:13px;">Caption copied to clipboard</p>
+        <p class="font-body text-on-surface-variant" style="font-size:11px;">Paste it when you post on any platform</p>
+      </div>
+    </div>
+
+    <p class="font-body text-on-surface-variant font-semibold mb-2" style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;">Quick Actions</p>
+    <div class="flex flex-col gap-2 mb-5">
+      <button onclick="goToImpact()" class="quick-action" style="background:#efeee7;color:#31332e;">
+        <span class="material-symbols-outlined text-[20px]" style="color:#3d6285">analytics</span>
+        See your impact
+      </button>
+    </div>
+
+    <button onclick="goToLibrary()" class="w-full py-3 bg-primary text-white font-headline font-bold rounded-xl" style="font-size:14px;">
+      Done — Go to Library
+    </button>
+  </div>
+
+  <script>
+    var supabaseClient = supabase.createClient(
+      'https://nhymadutuhpjgkiurify.supabase.co',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5oeW1hZHV0dWhwamdraXVyaWZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5OTI5NzgsImV4cCI6MjA5NTU2ODk3OH0.kC5Ytuoi8Sy97ZTSZ8lEWeH1rngcbeHSxobOMIQahkM'
+    )
+
+    // This page is the single, shared exit point for every share flow in the app (Quick Share
+    // from Home, and the full Share flow from Studio). Whichever flow sends the user here just
+    // sets a few sessionStorage keys first — nothing else about this page depends on where it
+    // was reached from, so there's only ever one "success" experience to keep consistent.
+    function goToLibrary(){ window.location.href = 'library.html' }
+    function goToImpact(){ window.location.href = 'impact.html' }
+
+    async function init(){
+      var platform = sessionStorage.getItem('gstw_success_platform')
+      var imageDataUrl = sessionStorage.getItem('gstw_success_image')
+      var quoteId = sessionStorage.getItem('gstw_success_quote_id')
+      var captionCopied = sessionStorage.getItem('gstw_success_caption_copied') === 'true'
+
+      // Consume immediately so a stray back-button visit to this page doesn't replay stale state
+      sessionStorage.removeItem('gstw_success_platform')
+      sessionStorage.removeItem('gstw_success_image')
+      sessionStorage.removeItem('gstw_success_quote_id')
+      sessionStorage.removeItem('gstw_success_caption_copied')
+
+      if (platform) {
+        document.getElementById('successSub').textContent = 'Shared to ' + platform + '!'
+      }
+
+      if (captionCopied) {
+        var notice = document.getElementById('captionNotice')
+        notice.classList.remove('hidden')
+        notice.classList.add('flex')
+      }
+
+      var thumbUrl = imageDataUrl || null
+      if (!thumbUrl && quoteId) {
+        try {
+          var r = await supabaseClient.from('quotes').select('background_url').eq('id', quoteId).single()
+          if (r.data && r.data.background_url) thumbUrl = r.data.background_url
+        } catch(e) {}
+      }
+      if (thumbUrl) {
+        document.getElementById('successImgThumb').src = thumbUrl
+        document.getElementById('thumbWrap').classList.remove('hidden')
+      }
+
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 65, origin: { y: 0.6 } })
+      }
+    }
+    init()
+  </script>
+</body>
+</html>

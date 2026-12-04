@@ -6,7 +6,6 @@
   <title>Customize & Share — GSTW</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Caveat:wght@600;700&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
@@ -539,32 +538,6 @@
     </div>
   </div>
 
-  <!-- SUCCESS CELEBRATION MODAL -->
-  <div id="successModal" class="modal-overlay" onclick="if(event.target===this)closeSuccessModal()">
-    <div class="modal-sheet p-6 text-center space-y-4">
-      <div class="w-16 h-16 rounded-2xl signature-gradient text-white flex items-center justify-center mx-auto shadow-lg">
-        <span class="material-symbols-outlined text-[36px] filled">check_circle</span>
-      </div>
-      <div>
-        <h3 class="font-headline font-extrabold text-xl text-on-surface">Word Shared!</h3>
-        <p class="text-xs text-on-surface-variant mt-1" id="successSub">Your seed has been planted 🌱</p>
-      </div>
-      <div class="w-28 mx-auto aspect-[4/5] rounded-xl overflow-hidden border-2 border-surface-c shadow-sm bg-black">
-        <img id="successImgThumb" src="" class="w-full h-full object-cover">
-      </div>
-      <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-bold flex items-center justify-center gap-1.5">
-        <span class="material-symbols-outlined text-[16px] filled text-emerald-600">content_paste</span> Caption & hashtags copied!
-      </div>
-      <div class="space-y-2 pt-2">
-        <button onclick="reshare()" class="w-full py-3 bg-primary text-white font-headline font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-transform">
-          <span class="material-symbols-outlined text-[16px]">repeat</span> Reshare to Another Platform
-        </button>
-        <button onclick="window.location.href='impact.html'" class="w-full py-3 bg-surface-low text-on-surface font-headline font-bold text-xs rounded-xl">
-          View Your Impact
-        </button>
-      </div>
-    </div>
-  </div>
 
   <!-- SCRIPT LOGIC -->
   <script>
@@ -1335,21 +1308,23 @@
       }
 
       setTimeout(() => {
-        showCelebration(dataUrl, slug);
+        goToSuccessPage(dataUrl, slug);
       }, 400);
     }
 
-    function showCelebration(imgSrc, slug) {
-      document.getElementById('successImgThumb').src = imgSrc;
-      const label = slug === 'download' ? 'Your Device' : (getPlatform(slug)?.label || 'Social Media');
-      document.getElementById('successSub').textContent = `Shared to ${label}!`;
-      document.getElementById('successModal').classList.add('open');
-      if (typeof confetti === 'function') {
-        confetti({ particleCount: 75, spread: 60, origin: { y: 0.6 } });
-      }
+    // Hand off to the shared success page — success.html is the single exit point for every
+    // share flow in the app (this full Studio flow, and Quick Share from Home), so there's
+    // only one success experience to keep consistent instead of a modal duplicated per page.
+    function goToSuccessPage(imgSrc, slug) {
+      const label = slug === 'download' ? null : (getPlatform(slug)?.label || null);
+      try {
+        if (imgSrc) sessionStorage.setItem('gstw_success_image', imgSrc);
+      } catch(e) {} // dataURL too large for sessionStorage — success.html falls back to the quote's own image
+      if (label) sessionStorage.setItem('gstw_success_platform', label);
+      if (quoteData.id) sessionStorage.setItem('gstw_success_quote_id', quoteData.id);
+      sessionStorage.setItem('gstw_success_caption_copied', 'true');
+      window.location.href = 'success.html';
     }
-    function closeSuccessModal() { document.getElementById('successModal').classList.remove('open'); }
-    function reshare() { closeSuccessModal(); setTimeout(openPlatformModal, 200); }
 
     // ════════════════════════════════════════════
     // MEDIA LIBRARY PICKER

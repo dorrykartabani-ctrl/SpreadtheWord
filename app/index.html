@@ -225,16 +225,6 @@
     #contextModal.modal-open .modal-panel {animation: modalSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;}
     #contextModal.modal-closing .modal-panel {animation: modalSlideDown 0.3s ease-in forwards;}
 
-    /* Success modal — matches editor */
-    @keyframes confettiBurst{0%{transform:scale(0.8);opacity:0}50%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
-    .success-logo-animate{animation:confettiBurst 0.5s cubic-bezier(0.34,1.56,0.64,1) both}
-    .quick-action{
-      display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;
-      border-radius:14px;transition:all 0.18s ease;font-weight:700;font-size:14px;
-    }
-    .quick-action:active{transform:scale(0.97)}
-    .quick-action-share{background:#3d6285;color:#f7f9ff}
-    .quick-action-impact{background:#efeee7;color:#31332e}
 
     .glass-nav-dark{background:rgba(14,14,12,0.90);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
     .app-container{max-width:430px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;position:relative}
@@ -450,50 +440,6 @@
   </div>
 </div>
 
-<!-- SUCCESS MODAL (match editor) -->
-<div id="successModal" class="hidden fixed inset-0 z-[120] flex items-end justify-center">
-  <div class="absolute inset-0 bg-inverse-surface/70 backdrop-blur-sm" onclick="closeSuccess()"></div>
-  <div class="relative w-full max-w-[430px] bg-surface-cl rounded-t-3xl" style="max-height:92vh;overflow-y:auto;">
-    <div class="p-6 pb-8" style="padding-bottom:max(32px,env(safe-area-inset-bottom))">
-      <div class="w-10 h-1 bg-outline-variant/30 rounded-full mx-auto mb-5"></div>
-
-      <div class="flex justify-center mb-5">
-        <div class="success-logo-animate w-20 h-20 rounded-2xl signature-gradient shadow-float flex items-center justify-center">
-          <span class="font-headline font-black text-on-primary tracking-tight" style="font-size:22px;letter-spacing:-0.03em;">GSTW</span>
-        </div>
-      </div>
-
-      <h2 class="text-center font-headline font-extrabold text-on-surface mb-1" style="font-size:24px;">Word Shared!</h2>
-      <p id="successDesc" class="text-center font-body text-on-surface-variant mb-6" style="font-size:15px;">
-        You planted another seed 🌱
-      </p>
-
-      <div class="bg-surface-chigh rounded-xl p-3 flex items-center gap-3 mb-5">
-        <span class="material-symbols-outlined text-primary text-[18px] filled flex-shrink-0">check_circle</span>
-        <div>
-          <p class="font-body font-semibold text-primary" style="font-size:13px;">Caption copied to clipboard</p>
-          <p class="font-body text-on-surface-variant" style="font-size:11px;">Paste it when you post on any platform</p>
-        </div>
-      </div>
-
-      <p class="font-body text-on-surface-variant font-semibold mb-2" style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;">Quick Actions</p>
-      <div class="flex flex-col gap-2 mb-5">
-        <button onclick="saveImageAndClose()" class="quick-action" style="background:#f5f4ed;color:#31332e;">
-          <span class="material-symbols-outlined text-[20px]" style="color:#3d6285">download</span>
-          Save image to device
-        </button>
-        <button onclick="goToImpact()" class="quick-action" style="background:#efeee7;color:#31332e;">
-          <span class="material-symbols-outlined text-[20px]" style="color:#3d6285">analytics</span>
-          See your impact
-        </button>
-      </div>
-
-      <button onclick="closeSuccess()" class="w-full py-3 text-on-surface-variant font-body font-semibold rounded-xl" style="font-size:14px;">
-        Close
-      </button>
-    </div>
-  </div>
-</div>
 <script>
 var supabaseClient = supabase.createClient(
   'https://nhymadutuhpjgkiurify.supabase.co',
@@ -922,7 +868,7 @@ async function handleQuickShare() {
       try {
         await navigator.share({ files: [quickShareImageFile], title: 'Go Spread The Word', text: caption })
         await logShare('quick-share')
-        showSuccess()
+        goToSuccessPage()
         return
       } catch(e) {
         if (e.name === 'AbortError') { showToast('Share cancelled'); return }
@@ -932,7 +878,7 @@ async function handleQuickShare() {
       try {
         await navigator.share({ title: 'Go Spread The Word', text: caption })
         await logShare('quick-share')
-        showSuccess()
+        goToSuccessPage()
         return
       } catch(e) { if (e.name === 'AbortError') { showToast('Share cancelled'); return } }
     }
@@ -941,7 +887,7 @@ async function handleQuickShare() {
   // Desktop fallback
   downloadQuickShareImage()
   await logShare('quick-desktop-download')
-  showSuccess()
+  goToSuccessPage()
 }
 
 // ════════════════════════════════════════════
@@ -1106,11 +1052,6 @@ function downloadQuickShareImage() {
   a.click()
 }
 
-function saveImageAndClose() {
-  downloadQuickShareImage()
-  closeSuccess()
-}
-
 async function logShare(platform) {
   if (!userProfile || !currentQuote) return
   try {
@@ -1123,17 +1064,20 @@ async function logShare(platform) {
 }
 
 // ════════════════════════════════════════════
-// SUCCESS MODAL
+// HAND OFF TO THE SHARED SUCCESS PAGE
+// success.html is the single exit point for every share flow in the app (this Quick
+// Share flow, and the full Share flow in Studio) — there's only one success experience
+// to keep consistent, instead of a separate modal duplicated per page.
 // ════════════════════════════════════════════
-function showSuccess() {
-  var m = document.getElementById('successModal')
-  if (m) { m.classList.remove('hidden'); haptic('success') }
+function goToSuccessPage() {
+  haptic('success')
+  try {
+    if (quickShareImageDataUrl) sessionStorage.setItem('gstw_success_image', quickShareImageDataUrl)
+  } catch(e) {} // dataURL too large for sessionStorage — success.html falls back to the quote's own image
+  if (currentQuote) sessionStorage.setItem('gstw_success_quote_id', currentQuote.id)
+  sessionStorage.setItem('gstw_success_caption_copied', 'true')
+  window.location.href = 'success.html'
 }
-function closeSuccess() {
-  var m = document.getElementById('successModal')
-  if (m) m.classList.add('hidden')
-}
-function goToImpact() { window.location.href = 'impact.html' }
 
 // ════════════════════════════════════════════
 // SUBSCRIBE PROMPT
