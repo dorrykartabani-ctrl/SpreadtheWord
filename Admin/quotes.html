@@ -415,6 +415,14 @@ const coreCategories = ['General', 'Faith', 'Hope', 'Courage', 'Wisdom', 'Missio
 let currentHashtags = [];
 let currentBibleVersion = 'web';
 let scheduledDatesList = [];
+let defaultPublishTime = '05:30'; // matches Admin → Settings' own default; overwritten once that setting is actually saved
+
+async function loadDefaultPublishTime() {
+  try {
+    const { data } = await supabaseClient.from('site_settings').select('value').eq('id', 'default_publish_time').single();
+    if (data && data.value) defaultPublishTime = data.value;
+  } catch (e) { /* keep fallback default */ }
+}
 let toastTimer;
 
 const AEST_TIMEZONE = 'Australia/Sydney';
@@ -465,6 +473,7 @@ async function init() {
 
     await loadCampaigns();
     await loadScheduledDates();
+    await loadDefaultPublishTime();
     
     const urlParams = new URLSearchParams(window.location.search);
     editQuoteId = urlParams.get('edit');
@@ -708,7 +717,12 @@ function renderMiniCalendar() {
   const aestToday = getNowInAEST();
   let html = `<div class="grid grid-cols-7 gap-2">`;
   ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d => html += `<div class="text-[10px] font-bold text-center text-slate-400">${d}</div>`);
-  
+
+  // Pad with blank cells so "today" lands under its real weekday column,
+  // matching the Schedule page's calendar and the native date picker.
+  const startWeekday = aestToday.getDay(); // 0=Sun..6=Sat
+  for (let b = 0; b < startWeekday; b++) html += `<div></div>`;
+
   for (let i = 0; i < 28; i++) {
     const d = new Date(aestToday);
     d.setDate(aestToday.getDate() + i);
@@ -726,7 +740,7 @@ function renderMiniCalendar() {
 }
 
 function setScheduleDate(dateStr) { 
-  document.getElementById('scheduleDate').value = dateStr + 'T08:00'; 
+  document.getElementById('scheduleDate').value = dateStr + 'T' + defaultPublishTime; 
 }
 
 // LOAD EDIT DATA
@@ -1018,5 +1032,6 @@ function showToast(msg, isError = false) {
 
 init();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
