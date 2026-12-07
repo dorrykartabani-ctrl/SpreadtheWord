@@ -636,7 +636,13 @@ async function loadTodaysQuote() {
     var quoteEl = document.getElementById('quoteText')
     if (quoteEl) {
       quoteEl.textContent = quote.text
-      if (quote.home_font_size) quoteEl.style.fontSize = quote.home_font_size
+      // home_font_size is sized for the final 1080px-wide shared image (same reference the
+      // Admin preview and the exported post use) — scale it down to this screen's real width,
+      // so "Default" (no override) matches the same baseline as everywhere else.
+      var refSize = parseInt(quote.home_font_size) || 60
+      var blockEl = document.getElementById('quoteBlock')
+      var blockWidth = blockEl ? blockEl.offsetWidth : 350
+      quoteEl.style.fontSize = ((refSize / 1080) * blockWidth) + 'px'
       if (quote.home_font_weight) quoteEl.style.fontWeight = quote.home_font_weight
       if (quote.home_text_align) quoteEl.style.textAlign = quote.home_text_align
       if (quote.home_text_color) quoteEl.style.color = quote.home_text_color
@@ -690,7 +696,12 @@ async function loadTodaysQuote() {
 function setFallbackQuote() {
   var quoteEl = document.getElementById('quoteText')
   var refEl = document.getElementById('quoteRef')
-  if (quoteEl) quoteEl.textContent = 'The Word is with you today.'
+  if (quoteEl) {
+    quoteEl.textContent = 'The Word is with you today.'
+    quoteEl.removeAttribute('style')
+    quoteEl.style.fontSize = '26px'
+    quoteEl.style.fontWeight = '500'
+  }
   if (refEl) refEl.textContent = 'GSTW'
   var catPillsEl = document.getElementById('quoteCatPills')
   var hashtagsEl = document.getElementById('quoteHashtags')
