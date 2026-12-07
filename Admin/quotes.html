@@ -232,11 +232,12 @@
             <div>
               <label class="form-label">Font Size</label>
               <select id="quoteFontSize" class="form-input" onchange="updatePreview()">
-                <option value="">Default (22px)</option>
-                <option value="18px">Small (18px)</option>
-                <option value="26px">Large (26px)</option>
-                <option value="32px">Extra Large (32px)</option>
+                <option value="">Default</option>
+                <option value="48px">Small</option>
+                <option value="72px">Large</option>
+                <option value="90px">Extra Large</option>
               </select>
+              <p class="text-[10px] text-outline font-medium mt-1">Sized for the final shared image (1080px wide). The preview and home screen automatically scale this down to fit.</p>
             </div>
             <div>
               <label class="form-label">Text Align</label>
@@ -855,7 +856,12 @@ function updatePreview() {
   document.getElementById('previewSource').textContent = source || 'SOURCE';
 
   const textEl = document.getElementById('previewText');
-  textEl.style.fontSize = document.getElementById('quoteFontSize').value || '22px';
+  // Font size is stored sized for the final 1080px-wide shared image. Scale it down to
+  // whatever width this mockup actually renders at, so the preview matches the real post.
+  const refFontSize = parseInt(document.getElementById('quoteFontSize').value) || 60;
+  const mockupEl = document.querySelector('.phone-mockup');
+  const mockupWidth = mockupEl ? mockupEl.offsetWidth : 280;
+  textEl.style.fontSize = ((refFontSize / 1080) * mockupWidth) + 'px';
   textEl.style.textAlign = document.getElementById('quoteTextAlign').value || 'center';
   textEl.style.fontFamily = document.getElementById('quoteFontFamily').value || "'Lora', serif";
   textEl.style.fontWeight = document.getElementById('quoteFontWeight').value || '500';
@@ -1030,8 +1036,8 @@ function showToast(msg, isError = false) {
   toastTimer = setTimeout(() => t.classList.add('hidden'), 3500);
 }
 
+window.addEventListener('resize', () => updatePreview());
 init();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>

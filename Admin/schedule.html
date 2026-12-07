@@ -924,8 +924,12 @@ function openPreview(id) {
   text.textContent = q.text || ''
   source.textContent = (q.source || '').toUpperCase()
 
-  if (q.home_font_size) text.style.fontSize = q.home_font_size
-  else text.style.fontSize = '22px'
+  // home_font_size is sized for the final 1080px-wide shared image — scale it down to
+  // this preview frame's real width so it matches the actual home screen and export.
+  var refSize = q.home_font_size ? (parseInt(q.home_font_size) || 60) : 60
+  var frameEl = document.getElementById('previewFrame')
+  var frameWidth = frameEl ? frameEl.offsetWidth : 400
+  text.style.fontSize = ((refSize / 1080) * frameWidth) + 'px'
   if (q.home_text_align) text.style.textAlign = q.home_text_align
   else text.style.textAlign = 'left'
   if (q.home_text_color) text.style.color = q.home_text_color

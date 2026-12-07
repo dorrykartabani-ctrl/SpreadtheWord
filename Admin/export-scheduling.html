@@ -393,7 +393,7 @@ function drawQuoteOnCanvas(ctx, q, w, h) {
 
   var scale = w / 1080;
   var align = q.home_text_align || 'center';
-  var fontSize = parseInt(q.home_font_size) || 54;
+  var fontSize = parseInt(q.home_font_size) || 60;
   fontSize = fontSize * scale;
   if ((q.text || '').length > 200) fontSize *= 0.75;
   else if ((q.text || '').length > 120) fontSize *= 0.88;
