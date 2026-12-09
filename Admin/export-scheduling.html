@@ -363,7 +363,7 @@ function render(quotes) {
           '<p class="font-body font-bold text-[11px] text-primary">— ' + escapeHtml(q.source || 'GSTW') + '</p>' +
         '</div>' +
         '<div class="flex flex-col gap-2 flex-shrink-0">' +
-          '<button id="imgBtn-' + q.id + '" onclick="downloadImage(\'' + q.id + '\')" class="action-btn action-btn-primary"><span class="material-symbols-outlined text-[16px]">download</span> Download Image</button>' +
+          '<button id="imgBtn-' + q.id + '" onclick="downloadImage(\'' + q.id + '\')" class="action-btn action-btn-primary"><span class="material-symbols-outlined text-[16px]">download</span> ' + (isVideoUrl(q.background_url) ? 'Download Video' : 'Download Image') + '</button>' +
           '<button onclick="copyCaption(\'' + q.id + '\')" class="action-btn action-btn-secondary"><span class="material-symbols-outlined text-[16px]">content_copy</span> Copy Caption</button>' +
         '</div>' +
       '</div>'
@@ -477,6 +477,16 @@ function downloadImage(id) {
   var q = allQuotes.find(function(x) { return x.id === id; });
   if (!q) return;
   var btn = document.getElementById('imgBtn-' + id);
+  var bgUrl = q.background_url;
+
+  // Video backgrounds are finished assets with any text already baked in by the admin —
+  // download the ORIGINAL video file directly. A canvas can only ever capture one still
+  // frame, which is exactly the "handled like an image" bug this avoids.
+  if (bgUrl && isVideoUrl(bgUrl)) {
+    downloadOriginalVideo(q, btn);
+    return;
+  }
+
   var ratio = document.getElementById('exportAspect').value || '1:1';
   var dims = RATIO_DIMS[ratio] || RATIO_DIMS['1:1'];
 
@@ -512,7 +522,6 @@ function downloadImage(id) {
     finish();
   }
 
-  var bgUrl = q.background_url;
   if (!bgUrl) {
     ctx.fillStyle = '#3d6285';
     ctx.fillRect(0, 0, dims.w, dims.h);
@@ -521,32 +530,41 @@ function downloadImage(id) {
     return;
   }
 
-  if (isVideoUrl(bgUrl)) {
-    var v = document.createElement('video');
-    v.crossOrigin = 'anonymous';
-    v.muted = true;
-    v.playsInline = true;
-    v.src = bgUrl;
-    v.onloadeddata = function() { v.currentTime = 0.5; };
-    v.onseeked = function() { drawBgAndFinish(v, v.videoWidth, v.videoHeight); };
-    v.onerror = function() {
-      ctx.fillStyle = '#305678';
-      ctx.fillRect(0, 0, dims.w, dims.h);
-      drawQuoteOnCanvas(ctx, q, dims.w, dims.h);
-      finish();
-    };
-  } else {
-    var img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = function() { drawBgAndFinish(img, img.width, img.height); };
-    img.onerror = function() {
-      ctx.fillStyle = '#305678';
-      ctx.fillRect(0, 0, dims.w, dims.h);
-      drawQuoteOnCanvas(ctx, q, dims.w, dims.h);
-      finish();
-    };
-    img.src = bgUrl;
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = function() { drawBgAndFinish(img, img.width, img.height); };
+  img.onerror = function() {
+    ctx.fillStyle = '#305678';
+    ctx.fillRect(0, 0, dims.w, dims.h);
+    drawQuoteOnCanvas(ctx, q, dims.w, dims.h);
+    finish();
+  };
+  img.src = bgUrl;
+}
+
+async function downloadOriginalVideo(q, btn) {
+  btn.disabled = true;
+  var origHtml = btn.innerHTML;
+  btn.innerHTML = '<span class="material-symbols-outlined text-[16px] spin">progress_activity</span> Fetching video…';
+
+  try {
+    var resp = await fetch(q.background_url);
+    if (!resp.ok) throw new Error('Fetch failed');
+    var blob = await resp.blob();
+    var ext = (q.background_url.split('?')[0].split('.').pop() || 'mp4').toLowerCase();
+    var blobUrl = URL.createObjectURL(blob);
+    var safeSlug = (q.source || q.text || 'quote').toString().substring(0, 30).replace(/[^a-zA-Z0-9]+/g, '_');
+    var a = document.createElement('a');
+    a.download = 'GSTW-' + safeSlug + '-' + q.id.substring(0, 8) + '.' + ext;
+    a.href = blobUrl;
+    a.click();
+    setTimeout(function() { URL.revokeObjectURL(blobUrl); }, 4000);
+    showToast('Video downloaded');
+  } catch (e) {
+    showToast('Could not download video (check CORS/storage permissions)', true);
   }
+  btn.disabled = false;
+  btn.innerHTML = origHtml;
 }
 
 function toggleSidebar() {
@@ -577,6 +595,5 @@ function showToast(msg, isErr) {
 
 init();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6673e6a1c4352b8',t:'MTc5NjY4NTQ0Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6673e6a1c4352b8',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>

@@ -359,7 +359,7 @@
           <div class="absolute inset-0" style="background:linear-gradient(180deg, rgba(14,14,12,0.4) 0%, rgba(14,14,12,0.85) 100%);"></div>
           
           <div id="previewStage" class="relative z-10 flex flex-col h-full text-white p-6 justify-center items-center text-center">
-            <div>
+            <div id="previewTextWrap">
               <p id="previewText" class="font-serif leading-relaxed mb-4" style="font-size:22px;">Your quote will appear here. Start typing to preview...</p>
               <div class="flex items-center justify-center gap-3">
                 <div class="h-px bg-primary-container/60 w-8"></div>
@@ -850,27 +850,44 @@ function updatePreview() {
   const text = document.getElementById('quoteText').value;
   const source = document.getElementById('quoteSource').value;
   const bgUrl = (document.getElementById('quoteBgUrl').value || '').trim();
-  
-  document.getElementById('charCount').textContent = `${text.length} / 500`;
-  document.getElementById('previewText').textContent = text || 'Your quote will appear here...';
-  document.getElementById('previewSource').textContent = source || 'SOURCE';
+  const isVideoQuote = bgUrl && isVideoUrl(bgUrl);
 
-  const textEl = document.getElementById('previewText');
-  // Font size is stored sized for the final 1080px-wide shared image. Scale it down to
-  // whatever width this mockup actually renders at, so the preview matches the real post.
-  const refFontSize = parseInt(document.getElementById('quoteFontSize').value) || 60;
-  const mockupEl = document.querySelector('.phone-mockup');
-  const mockupWidth = mockupEl ? mockupEl.offsetWidth : 280;
-  textEl.style.fontSize = ((refFontSize / 1080) * mockupWidth) + 'px';
-  textEl.style.textAlign = document.getElementById('quoteTextAlign').value || 'center';
-  textEl.style.fontFamily = document.getElementById('quoteFontFamily').value || "'Lora', serif";
-  textEl.style.fontWeight = document.getElementById('quoteFontWeight').value || '500';
-  const textColor = document.getElementById('quoteTextColor').value || '#ffffff';
-  textEl.style.color = textColor;
-  document.getElementById('quoteTextColorHex').value = textColor;
-  textEl.style.textShadow = document.getElementById('quoteTextShadow').checked
-    ? '0 4px 20px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.4)'
-    : 'none';
+  document.getElementById('charCount').textContent = `${text.length} / 500`;
+
+  // A video background is a finished asset with any text already baked in by the admin —
+  // don't overlay the dynamic quote text on top of it (that would just double up / clash).
+  const textWrapEl = document.getElementById('previewTextWrap');
+  const advSettingsCard = document.getElementById('advSettings')?.closest('.form-card');
+
+  if (isVideoQuote) {
+    document.getElementById('previewText').textContent = '';
+    document.getElementById('previewSource').textContent = '';
+    if (textWrapEl) textWrapEl.style.visibility = 'hidden';
+    if (advSettingsCard) advSettingsCard.style.opacity = '0.4';
+  } else {
+    if (textWrapEl) textWrapEl.style.visibility = 'visible';
+    if (advSettingsCard) advSettingsCard.style.opacity = '1';
+
+    document.getElementById('previewText').textContent = text || 'Your quote will appear here...';
+    document.getElementById('previewSource').textContent = source || 'SOURCE';
+
+    const textEl = document.getElementById('previewText');
+    // Font size is stored sized for the final 1080px-wide shared image. Scale it down to
+    // whatever width this mockup actually renders at, so the preview matches the real post.
+    const refFontSize = parseInt(document.getElementById('quoteFontSize').value) || 60;
+    const mockupEl = document.querySelector('.phone-mockup');
+    const mockupWidth = mockupEl ? mockupEl.offsetWidth : 280;
+    textEl.style.fontSize = ((refFontSize / 1080) * mockupWidth) + 'px';
+    textEl.style.textAlign = document.getElementById('quoteTextAlign').value || 'center';
+    textEl.style.fontFamily = document.getElementById('quoteFontFamily').value || "'Lora', serif";
+    textEl.style.fontWeight = document.getElementById('quoteFontWeight').value || '500';
+    const textColor = document.getElementById('quoteTextColor').value || '#ffffff';
+    textEl.style.color = textColor;
+    document.getElementById('quoteTextColorHex').value = textColor;
+    textEl.style.textShadow = document.getElementById('quoteTextShadow').checked
+      ? '0 4px 20px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.4)'
+      : 'none';
+  }
 
   const stage = document.getElementById('previewStage');
   const position = document.getElementById('quoteTextPosition').value || 'center';
@@ -879,7 +896,7 @@ function updatePreview() {
   const bgEl = document.getElementById('previewBg');
   const videoEl = document.getElementById('previewVideo');
   
-  if (bgUrl && isVideoUrl(bgUrl)) {
+  if (isVideoQuote) {
     bgEl.style.display = 'none';
     videoEl.classList.remove('hidden');
     videoEl.style.display = 'block';
