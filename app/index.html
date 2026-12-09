@@ -117,10 +117,6 @@
     .anim-line{width:0}
     .anim-line.go{animation:lineDraw 0.7s cubic-bezier(0.22,1,0.36,1) forwards}
 
-    /* Breathing idle */
-    @keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-    .breathing{animation:breathe 6s ease-in-out infinite}
-
     /* CTA + secondary fade in */
     @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
     .anim-cta{opacity:0}
@@ -296,7 +292,17 @@
     <!-- ═══ ACTION ZONE ═══ -->
     <section class="flex flex-col items-center gap-5">
 
-           <!-- Row 1: Three secondary icons -->
+      <!-- Row 1: Primary CTA -->
+      <button id="ctaBtn" onclick="handleCta()"
+        class="anim-cta w-full h-14 rounded-xl signature-gradient text-on-primary font-headline
+        font-bold active:scale-[0.97] transition-transform
+        flex items-center justify-center gap-2"
+        style="font-size:16px;">
+        <span>Spread The Word</span>
+        <span id="ctaArrow" class="cta-arrow" style="font-size:18px;line-height:1;">→</span>
+      </button>
+
+      <!-- Row 2: Secondary icons (Share removed — Quick Share is reachable via Studio) -->
       <div id="secondaryActions" class="anim-actions flex items-center justify-center gap-2">
 
         <!-- Like -->
@@ -315,25 +321,7 @@
           <span class="action-icon-label">Context</span>
         </button>
 
-        <!-- Share (instant) -->
-        <button id="quickShareBtn" onclick="handleQuickShare()" class="action-icon-btn">
-          <div class="action-icon-circle">
-            <span id="quickShareIcon" class="material-symbols-outlined" style="font-size:22px;">ios_share</span>
-          </div>
-          <span class="action-icon-label">Share</span>
-        </button>
-
       </div>
-
-      <!-- Row 2: Primary CTA -->
-      <button id="ctaBtn" onclick="handleCta()"
-        class="anim-cta w-full h-14 rounded-xl signature-gradient text-on-primary font-headline
-        font-bold active:scale-[0.97] transition-transform
-        flex items-center justify-center gap-2 mt-2"
-        style="font-size:16px;">
-        <span>Spread The Word</span>
-        <span id="ctaArrow" class="cta-arrow" style="font-size:18px;line-height:1;">→</span>
-      </button>
 
     </section>
 
@@ -678,7 +666,7 @@ async function loadTodaysQuote() {
         // home_font_size is sized for the final 1080px-wide shared image (same reference the
         // Admin preview and the exported post use) — scale it down to this screen's real width,
         // so "Default" (no override) matches the same baseline as everywhere else.
-        var refSize = parseInt(quote.home_font_size) || 60
+        var refSize = parseInt(quote.home_font_size) || 80
         var blockEl = document.getElementById('quoteBlock')
         var blockWidth = blockEl ? blockEl.offsetWidth : 350
         quoteEl.style.fontSize = ((refSize / 1080) * blockWidth) + 'px'
@@ -768,7 +756,6 @@ function startEntranceAnimation() {
   }, 2000)
   setTimeout(function() { var s=document.getElementById('secondaryActions');if(s)s.classList.add('go') }, 2300)
   setTimeout(function() { document.querySelectorAll('.anim-actions').forEach(function(el){el.classList.add('go')}) }, 2400)
-  setTimeout(function() { var b=document.getElementById('quoteBlock');if(b)b.classList.add('breathing') }, 2800)
 }
 
 // ════════════════════════════════════════════
@@ -1278,5 +1265,6 @@ var _styleEl = document.createElement('style')
 _styleEl.textContent = '@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}'
 document.head.appendChild(_styleEl)
 </script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a677b8bd899baae4',t:'MTc5Njg1ODIyOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a677b8bd899baae4',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
