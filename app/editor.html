@@ -937,6 +937,7 @@
         bgImage.src = url;
         bgImage.onload = () => drawCanvas();
       }
+      updateTextTabAvailability();
       drawCanvas();
     }
 
@@ -954,8 +955,9 @@
         bgImage.src = objUrl;
         bgImage.onload = () => drawCanvas();
       }
+      updateTextTabAvailability();
       drawCanvas();
-      showToast('✨ Photo applied! Now customize your quote.');
+      showToast(isVideoBg ? '🎬 Video applied! It\'s shared exactly as uploaded.' : '✨ Photo applied! Now customize your quote.');
       if (currentStep === 1) {
         goToStep(2);
       }
@@ -966,6 +968,7 @@
       bgVideo.pause();
       bgImage.src = '';
       solidColor = hex;
+      updateTextTabAvailability();
       drawCanvas();
     }
 
@@ -1005,6 +1008,11 @@
         ctx.fillStyle = solidColor;
         ctx.fillRect(0, 0, w, h);
       }
+
+      // A video background is a finished, self-contained asset — the admin bakes any text/
+      // branding directly into the video, so the Studio never draws its own text/watermark
+      // overlay on top of one (and skips the dim overlay too, since there's no text to protect).
+      if (isVideoBg) return;
 
       // 2. Dim Overlay
       if (currentDim > 0) {
@@ -1159,10 +1167,29 @@
       drawCanvas();
     }
     function switchTab(tab) {
+      if (tab === 'font' && isVideoBg) {
+        showToast('Video backgrounds already have their text baked in — nothing to style here.');
+        tab = 'photo';
+      }
       ['photo', 'font', 'caption'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('tab-btn-' + t).classList.toggle('active', t === tab);
       });
+    }
+
+    // The Text & Style tab is meaningless for a video background (it's a finished asset with
+    // any text already baked in by the admin) — grey it out and steer away from it.
+    function updateTextTabAvailability() {
+      const btn = document.getElementById('tab-btn-font');
+      if (!btn) return;
+      if (isVideoBg) {
+        btn.classList.add('opacity-40', 'pointer-events-none');
+        btn.title = 'Video backgrounds already have their text baked in — nothing to style here.';
+        if (!document.getElementById('tab-font').classList.contains('hidden')) switchTab('photo');
+      } else {
+        btn.classList.remove('opacity-40', 'pointer-events-none');
+        btn.title = '';
+      }
     }
 
     // ════════════════════════════════════════════
@@ -1266,15 +1293,37 @@
         }
       }
 
-      const dataUrl = canvas.toDataURL('image/png');
       const platform = slug === 'download' ? null : getPlatform(slug);
+      const needsFile = slug === 'download' || (platform && platform.requires_upload);
+      let successImgSrc = null;
 
-      // Manual-upload platforms (can't receive an image via URL) need the file saved on-device first
-      if (slug === 'download' || (platform && platform.requires_upload)) {
-        const link = document.createElement('a');
-        link.download = `GSTW-${slug}-${Date.now()}.png`;
-        link.href = dataUrl;
-        link.click();
+      if (isVideoBg) {
+        // Video backgrounds are finished assets with any text already baked in by the admin —
+        // download/share the ORIGINAL video file, never a canvas snapshot (a canvas can only
+        // ever capture one still frame, which is exactly the bug this avoids).
+        if (needsFile) {
+          try {
+            const resp = await fetch(bgVideo.src);
+            const blob = await resp.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `GSTW-${slug}-${Date.now()}.mp4`;
+            link.href = blobUrl;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+          } catch (e) {
+            showToast('Could not download video', true);
+          }
+        }
+      } else {
+        const dataUrl = canvas.toDataURL('image/png');
+        successImgSrc = dataUrl;
+        if (needsFile) {
+          const link = document.createElement('a');
+          link.download = `GSTW-${slug}-${Date.now()}.png`;
+          link.href = dataUrl;
+          link.click();
+        }
       }
 
       // Navigate to the platform's admin-configured destination (app deep link on mobile,
@@ -1308,7 +1357,7 @@
       }
 
       setTimeout(() => {
-        goToSuccessPage(dataUrl, slug);
+        goToSuccessPage(successImgSrc, slug);
       }, 400);
     }
 

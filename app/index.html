@@ -456,6 +456,37 @@ var isFreeUser = false
 var isLiked = false
 var quickShareImageFile = null
 var quickShareImageDataUrl = null
+var quickShareVideoFile = null
+var quickShareIsVideo = false
+
+// Video backgrounds are finished assets with any text baked in by the admin already —
+// share the original file as-is rather than drawing a single frame onto a canvas.
+async function prepareQuickShareVideo(videoUrl) {
+  try {
+    var resp = await fetch(videoUrl)
+    if (!resp.ok) throw new Error('Fetch failed')
+    var blob = await resp.blob()
+    var ext = (videoUrl.split('?')[0].split('.').pop() || 'mp4').toLowerCase()
+    quickShareVideoFile = new File([blob], 'GSTW-' + Date.now() + '.' + ext, { type: blob.type || 'video/mp4' })
+    return { success: true }
+  } catch (e) {
+    console.error('prepareQuickShareVideo:', e)
+    return { success: false, error: 'Could not load video for sharing.' }
+  }
+}
+
+function downloadQuickShareMedia() {
+  if (quickShareIsVideo && quickShareVideoFile) {
+    var url = URL.createObjectURL(quickShareVideoFile)
+    var a = document.createElement('a')
+    a.download = quickShareVideoFile.name
+    a.href = url
+    a.click()
+    setTimeout(function(){ URL.revokeObjectURL(url) }, 2000)
+  } else {
+    downloadQuickShareImage()
+  }
+}
 
 function isMobileDevice(){return /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)}
 function esc(str){ return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;') }
@@ -633,52 +664,62 @@ async function loadTodaysQuote() {
     var bgUrl = (quote.background_url && quote.background_url.trim()) ? quote.background_url : DEFAULT_HERO
     setHeroBackground(bgUrl)
 
-    var quoteEl = document.getElementById('quoteText')
-    if (quoteEl) {
-      quoteEl.textContent = quote.text
-      // home_font_size is sized for the final 1080px-wide shared image (same reference the
-      // Admin preview and the exported post use) — scale it down to this screen's real width,
-      // so "Default" (no override) matches the same baseline as everywhere else.
-      var refSize = parseInt(quote.home_font_size) || 60
-      var blockEl = document.getElementById('quoteBlock')
-      var blockWidth = blockEl ? blockEl.offsetWidth : 350
-      quoteEl.style.fontSize = ((refSize / 1080) * blockWidth) + 'px'
-      if (quote.home_font_weight) quoteEl.style.fontWeight = quote.home_font_weight
-      if (quote.home_text_align) quoteEl.style.textAlign = quote.home_text_align
-      if (quote.home_text_color) quoteEl.style.color = quote.home_text_color
-      if (quote.home_font_family) quoteEl.style.fontFamily = quote.home_font_family
-      quoteEl.style.textShadow = (quote.home_text_shadow === false)
-        ? 'none'
-        : '0 4px 20px rgba(0,0,0,0.8), 0 2px 6px rgba(0,0,0,0.5)'
+    // A video background is treated as a finished, self-contained asset — the admin bakes
+    // any text/branding directly into the video itself, so the app never overlays its own
+    // dynamic quote text on top of one (which would just duplicate/clash with it).
+    var isVideoQuote = isVideoUrl(bgUrl)
+    var quoteBlockEl = document.getElementById('quoteBlock')
+    if (quoteBlockEl) quoteBlockEl.classList.toggle('hidden', isVideoQuote)
+
+    if (!isVideoQuote) {
+      var quoteEl = document.getElementById('quoteText')
+      if (quoteEl) {
+        quoteEl.textContent = quote.text
+        // home_font_size is sized for the final 1080px-wide shared image (same reference the
+        // Admin preview and the exported post use) — scale it down to this screen's real width,
+        // so "Default" (no override) matches the same baseline as everywhere else.
+        var refSize = parseInt(quote.home_font_size) || 60
+        var blockEl = document.getElementById('quoteBlock')
+        var blockWidth = blockEl ? blockEl.offsetWidth : 350
+        quoteEl.style.fontSize = ((refSize / 1080) * blockWidth) + 'px'
+        if (quote.home_font_weight) quoteEl.style.fontWeight = quote.home_font_weight
+        if (quote.home_text_align) quoteEl.style.textAlign = quote.home_text_align
+        if (quote.home_text_color) quoteEl.style.color = quote.home_text_color
+        if (quote.home_font_family) quoteEl.style.fontFamily = quote.home_font_family
+        quoteEl.style.textShadow = (quote.home_text_shadow === false)
+          ? 'none'
+          : '0 4px 20px rgba(0,0,0,0.8), 0 2px 6px rgba(0,0,0,0.5)'
+      }
+
+      var refEl = document.getElementById('quoteRef')
+      if (refEl) refEl.textContent = (quote.source || 'GSTW').toUpperCase()
+
+      var catPillsEl = document.getElementById('quoteCatPills')
+      if (catPillsEl) {
+        var cats = (Array.isArray(quote.categories) && quote.categories.length > 0)
+          ? quote.categories
+          : (quote.category && quote.category.toLowerCase() !== 'none' ? [quote.category] : [])
+        catPillsEl.innerHTML = cats.map(function(c) {
+          return '<span class="bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded-full text-[9px] font-bold text-white/90 uppercase">' + esc(c) + '</span>'
+        }).join('')
+      }
+
+      var hashtagsEl = document.getElementById('quoteHashtags')
+      if (hashtagsEl) {
+        var tags = Array.isArray(quote.hashtags) ? quote.hashtags : []
+        hashtagsEl.innerHTML = tags.map(function(t) {
+          return '<span class="text-[10px] text-primary-container font-semibold tracking-wide opacity-90">' + esc(t) + '</span>'
+        }).join(' ')
+      }
     }
 
     var spacerBefore = document.getElementById('spacerBefore')
     var spacerAfter = document.getElementById('spacerAfter')
     if (spacerBefore && spacerAfter) {
-      if (quote.home_text_position === 'top') { spacerBefore.className = 'flex-[1]'; spacerAfter.className = 'flex-[6]' }
+      if (isVideoQuote) { spacerBefore.className = 'flex-[1]'; spacerAfter.className = 'flex-[1]' }
+      else if (quote.home_text_position === 'top') { spacerBefore.className = 'flex-[1]'; spacerAfter.className = 'flex-[6]' }
       else if (quote.home_text_position === 'bottom') { spacerBefore.className = 'flex-[4]'; spacerAfter.className = 'flex-[3]' }
       else { spacerBefore.className = 'flex-[2]'; spacerAfter.className = 'flex-[5]' }
-    }
-
-    var refEl = document.getElementById('quoteRef')
-    if (refEl) refEl.textContent = (quote.source || 'GSTW').toUpperCase()
-
-    var catPillsEl = document.getElementById('quoteCatPills')
-    if (catPillsEl) {
-      var cats = (Array.isArray(quote.categories) && quote.categories.length > 0)
-        ? quote.categories
-        : (quote.category && quote.category.toLowerCase() !== 'none' ? [quote.category] : [])
-      catPillsEl.innerHTML = cats.map(function(c) {
-        return '<span class="bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded-full text-[9px] font-bold text-white/90 uppercase">' + esc(c) + '</span>'
-      }).join('')
-    }
-
-    var hashtagsEl = document.getElementById('quoteHashtags')
-    if (hashtagsEl) {
-      var tags = Array.isArray(quote.hashtags) ? quote.hashtags : []
-      hashtagsEl.innerHTML = tags.map(function(t) {
-        return '<span class="text-[10px] text-primary-container font-semibold tracking-wide opacity-90">' + esc(t) + '</span>'
-      }).join(' ')
     }
 
     if (quote.context && quote.context.trim()) {
@@ -893,15 +934,20 @@ async function handleQuickShare() {
 
   var caption = hashtags.join(' ')
 
-  // Generate the image (quote's background + centered text + watermark)
-  var result = await generateQuickShareImage()
+  // Video backgrounds are finished assets (any text is already baked in by the admin) —
+  // share the original file directly instead of drawing a single frame onto a canvas.
+  var bgUrlForShare = (currentQuote.background_url && currentQuote.background_url.trim()) ? currentQuote.background_url : DEFAULT_HERO
+  quickShareIsVideo = isVideoUrl(bgUrlForShare)
+  var result = quickShareIsVideo
+    ? await prepareQuickShareVideo(bgUrlForShare)
+    : await generateQuickShareImage()
 
   icon.style.animation = ''
   icon.textContent = origIcon
   btn.style.pointerEvents = ''
 
   if (!result.success) {
-    showToast(result.error || 'Could not create image')
+    showToast(result.error || (quickShareIsVideo ? 'Could not load video' : 'Could not create image'))
     return
   }
 
@@ -911,10 +957,11 @@ async function handleQuickShare() {
   }
 
   // Share
+  var shareFile = quickShareIsVideo ? quickShareVideoFile : quickShareImageFile
   if (isMobileDevice()) {
-    if (quickShareImageFile && navigator.canShare && navigator.canShare({ files: [quickShareImageFile] })) {
+    if (shareFile && navigator.canShare && navigator.canShare({ files: [shareFile] })) {
       try {
-        await navigator.share({ files: [quickShareImageFile], title: 'Go Spread The Word', text: caption })
+        await navigator.share({ files: [shareFile], title: 'Go Spread The Word', text: caption })
         await logShare('quick-share')
         goToSuccessPage()
         return
@@ -933,7 +980,7 @@ async function handleQuickShare() {
   }
 
   // Desktop fallback
-  downloadQuickShareImage()
+  downloadQuickShareMedia()
   await logShare('quick-desktop-download')
   goToSuccessPage()
 }

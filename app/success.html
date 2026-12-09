@@ -61,7 +61,8 @@
     <p id="successSub" class="text-center font-body text-on-surface-variant mb-6" style="font-size:15px;">You planted another seed 🌱</p>
 
     <div id="thumbWrap" class="hidden w-28 mx-auto aspect-[4/5] rounded-xl overflow-hidden border-2 border-surface-c shadow-sm bg-black mb-5">
-      <img id="successImgThumb" src="" class="w-full h-full object-cover">
+      <img id="successImgThumb" src="" class="w-full h-full object-cover hidden">
+      <video id="successVidThumb" class="w-full h-full object-cover hidden" muted loop autoplay playsinline></video>
     </div>
 
     <div id="captionNotice" class="hidden bg-surface-chigh rounded-xl p-3 items-center gap-3 mb-5">
@@ -120,6 +121,12 @@
         notice.classList.add('flex')
       }
 
+      function isVideoUrl(url) {
+        if (!url) return false
+        var clean = url.split('?')[0].split('#')[0].toLowerCase().trim()
+        return clean.endsWith('.mp4') || clean.endsWith('.webm') || clean.endsWith('.mov') || clean.endsWith('.m4v')
+      }
+
       var thumbUrl = imageDataUrl || null
       if (!thumbUrl && quoteId) {
         try {
@@ -128,7 +135,15 @@
         } catch(e) {}
       }
       if (thumbUrl) {
-        document.getElementById('successImgThumb').src = thumbUrl
+        // imageDataUrl shares are always a PNG; a plain URL we looked up ourselves could be
+        // the quote's own video background — show it with a <video>, not a broken <img>.
+        if (isVideoUrl(thumbUrl)) {
+          document.getElementById('successVidThumb').src = thumbUrl
+          document.getElementById('successVidThumb').classList.remove('hidden')
+        } else {
+          document.getElementById('successImgThumb').src = thumbUrl
+          document.getElementById('successImgThumb').classList.remove('hidden')
+        }
         document.getElementById('thumbWrap').classList.remove('hidden')
       }
 
